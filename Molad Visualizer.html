@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Molad Visualizer</title>
-<!-- version 20 -->
+<!-- version 21 -->
 <style>
 @font-family-no-exist { font-family: 'Digital'; }
 @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
@@ -449,6 +449,15 @@ input[type=range] {
 .toggle-grid.orbit-toggle-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .compact-toggle { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; color: #d5e2f7; font-size: 11px; }
 .compact-toggle span { min-width: 0; line-height: 1.15; }
+/* Align Stars labels and buttons into two neat columns */
+.stars-toggle-grid .compact-toggle {
+  justify-content: flex-end;
+}
+
+.stars-toggle-grid .compact-toggle span {
+  flex: 1;
+  text-align: right;
+}
 .compact-toggle .grid-btn { flex: 0 0 26px; }
 .animation-range-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 62px; align-items: center; gap: 8px; width: 100%; padding: 0 4px; }
 .animation-range-row label { font-size: 12px; }
@@ -654,9 +663,9 @@ input[type=range] {
       <div class="option-group-title">Stars</div>
       <div class="toggle-grid stars-toggle-grid">
         <div class="compact-toggle"><span>Stars</span><button id="starsVisibleBtn" class="grid-btn" title="Show starfield" aria-label="Show starfield"></button></div>
+        <div class="compact-toggle"><span>Zodiac bands</span><button id="zodiacBandsBtn" class="grid-btn" title="Toggle zodiac bands" aria-label="Toggle zodiac bands"></button></div>
         <div class="compact-toggle"><span>Constellation labels</span><button id="constellationLabelsBtn" class="grid-btn" title="Toggle constellation labels" aria-label="Toggle constellation labels"></button></div>
         <div class="compact-toggle"><span>Constellation lines</span><button id="constellationLinesBtn" class="grid-btn" title="Toggle constellation lines" aria-label="Toggle constellation lines"></button></div>
-        <div class="compact-toggle"><span>Zodiac bands</span><button id="zodiacBandsBtn" class="grid-btn" title="Toggle zodiac bands" aria-label="Toggle zodiac bands"></button></div>
         <div class="compact-toggle"><span>Ecliptic grid</span><button id="eclipticGridBtn" class="grid-btn" title="Toggle ecliptic grid" aria-label="Toggle ecliptic grid"></button></div>
         <div class="compact-toggle"><span>Equatorial grid</span><button id="equatorialGridBtn" class="grid-btn" title="Toggle equatorial grid" aria-label="Toggle equatorial grid"></button></div>
       </div>
