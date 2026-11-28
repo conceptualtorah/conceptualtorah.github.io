@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Molad Visualizer</title>
-<!-- version 21 -->
+<!-- version 22 -->
 <style>
 @font-family-no-exist { font-family: 'Digital'; }
 @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
@@ -1623,6 +1623,165 @@ const CONSTELLATION_LINES = {"Ursa Minor":[["Polaris","Yildun"],["Yildun","Zeta 
   // Embedded equirectangular Earth map. The SVG is stored inside this HTML file;
   // no external image, library, or network request is needed.
   const EARTH_MAP_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1200 600\" width=\"1200\" height=\"600\" role=\"img\" aria-labelledby=\"title desc\">\n  <title id=\"title\">Earth — simplified equirectangular coastline map</title>\n  <desc id=\"desc\">A self-contained, stylized equirectangular world map with geographically grounded continent outlines, a connected Africa–Asia land bridge at Sinai, offshore major islands, the Antarctic Peninsula, and polar ice. Antarctica extends as solid ice all the way across the bottom edge. The ocean gradient is latitude-only and edge-touching features are prepared for a seamless longitude wrap.</desc>\n  <defs>\n    <linearGradient id=\"ocean\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#398AC6\"/>\n      <stop offset=\"0.48\" stop-color=\"#2573B3\"/>\n      <stop offset=\"1\" stop-color=\"#1E5F96\"/>\n    </linearGradient>\n    <linearGradient id=\"land\" x1=\"0\" y1=\"0\" x2=\"0.85\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#AAC98F\"/>\n      <stop offset=\"0.5\" stop-color=\"#83A97F\"/>\n      <stop offset=\"1\" stop-color=\"#608B72\"/>\n    </linearGradient>\n    <linearGradient id=\"ice\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#FBFDFF\"/>\n      <stop offset=\"1\" stop-color=\"#D4E8F0\"/>\n    </linearGradient>\n    <linearGradient id=\"arctic\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#F5FBFF\" stop-opacity=\".97\"/>\n      <stop offset=\"1\" stop-color=\"#CBE3ED\" stop-opacity=\".78\"/>\n    </linearGradient>\n    <linearGradient id=\"landShade\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#e0e9bc\" stop-opacity=\".23\"/>\n      <stop offset=\"1\" stop-color=\"#153d3d\" stop-opacity=\".20\"/>\n    </linearGradient>\n    <clipPath id=\"mapClip\"><rect width=\"1200\" height=\"600\"/></clipPath>\n    <style>\n      .continent{fill:url(#land);stroke:#D0DDBA;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}\n      .island{fill:#87AA80;stroke:#D0DDBA;stroke-width:1.15;stroke-linejoin:round;stroke-linecap:round}\n      .antarctica{fill:url(#ice);stroke:#EAF6FA;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}\n      .detail{fill:none;stroke:#d8e3c2;stroke-opacity:.16;stroke-width:1.25;stroke-linecap:round}\n      .ridge{fill:none;stroke:#315d56;stroke-opacity:.22;stroke-width:1.9;stroke-linecap:round}\n    </style>\n  </defs>\n  <g clip-path=\"url(#mapClip)\">\n    <rect width=\"1200\" height=\"600\" fill=\"url(#ocean)\"/>\n    <path d=\"M0 125 C180 105 310 140 480 122 S850 102 1200 125 M0 452 C210 432 375 465 600 448 S970 432 1200 452\" fill=\"none\" stroke=\"#a2c3ce\" stroke-opacity=\".045\" stroke-width=\"2\"/>\n\n    <!-- Northern polar sea ice: a broken, irregular cap rather than a straight band. -->\n    <path d=\"M0 0 H1200 V30 C1140 23 1112 17 1060 23 C1018 27 990 18 950 23 C902 28 868 16 820 22 C782 27 754 18 714 22 C664 29 625 18 580 23 C531 28 488 17 445 22 C396 28 355 18 312 23 C268 28 226 18 181 23 C137 28 98 18 57 25 C36 28 17 26 0 30 Z\" fill=\"url(#arctic)\" opacity=\".78\"/>\n    <path d=\"M0 31 C115 24 190 38 282 30 C375 22 466 39 559 30 C652 22 744 38 842 30 C936 22 1033 38 1120 29 C1150 27 1178 29 1200 31\" fill=\"none\" stroke=\"#f4fbff\" stroke-opacity=\".52\" stroke-width=\"1.7\"/>\n\n    <!-- Antarctica, with its distinctive peninsula extending toward South America. -->\n    <path class=\"antarctica\" d=\"M 0.0,579.8 Q 0.0,559.5 88.1,551.9 Q 176.2,544.3 218.5,547.3 Q 260.7,550.3 258.0,545.6 Q 255.3,540.8 263.1,540.0 Q 270.9,539.1 315.1,541.4 Q 359.3,543.8 353.3,538.4 Q 347.3,533.1 359.6,533.3 Q 371.9,533.6 373.4,528.5 Q 375.0,523.5 392.0,517.1 Q 409.0,510.7 400.8,514.2 Q 392.7,517.7 393.6,533.6 Q 394.5,549.5 425.1,555.0 Q 455.7,560.6 513.3,547.9 Q 570.8,535.1 650.1,534.3 Q 729.4,533.5 754.3,526.5 Q 779.3,519.5 813.8,526.0 Q 848.4,532.5 884.9,524.6 Q 921.3,516.6 985.1,518.3 Q 1048.9,520.0 1108.2,528.8 Q 1167.6,537.6 1154.3,547.1 Q 1141.0,556.5 1170.5,558.0 Q 1200.0,559.5 1200.0,579.8 L 1200.0,600.0 L 0.0,600.0 L 0.0,579.8 Z\"/>\n    <path d=\"M0 563 C108 556 187 568 273 559 C365 550 438 567 530 558 C622 550 699 565 791 557 C882 550 966 564 1055 556 C1116 551 1163 556 1200 563\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".52\" stroke-width=\"2.6\"/>\n    <path d=\"M92 582 C167 570 225 583 293 574 M474 582 C538 571 592 582 653 573 M845 580 C913 568 970 581 1038 572\" fill=\"none\" stroke=\"#92b9c9\" stroke-opacity=\".35\" stroke-width=\"1.8\"/>\n\n    <!-- Main continents: sourced from real coastline geometry, then simplified. -->\n    <path id=\"eurasiaafrica\" class=\"continent\" d=\"M 587.2,182.2 Q 590.1,181.9 611.3,178.7 Q 632.5,175.5 634.8,176.4 Q 637.1,177.2 635.6,182.3 Q 634.1,187.3 648.7,193.2 Q 663.3,199.1 667.8,194.6 Q 672.4,190.2 694.0,191.8 Q 715.7,193.5 718.1,185.3 Q 720.5,177.2 703.8,172.1 Q 687.2,166.9 712.6,164.5 Q 738.0,162.1 730.0,155.7 Q 722.0,149.4 726.4,145.9 Q 730.9,142.5 722.1,147.3 Q 713.3,152.1 706.0,149.7 Q 698.8,147.3 697.7,155.3 Q 696.6,163.3 686.0,164.2 Q 675.3,165.1 677.8,169.0 Q 680.3,172.8 678.8,175.7 Q 677.3,178.6 661.2,163.0 Q 645.2,147.4 653.4,156.8 Q 661.7,166.2 657.6,169.9 Q 653.6,173.6 641.4,162.8 Q 629.2,151.9 611.0,164.7 Q 592.9,177.6 580.6,174.1 Q 568.3,170.7 598.5,140.2 Q 628.7,109.6 632.5,114.9 Q 636.3,120.1 650.4,119.7 Q 664.6,119.2 682.9,109.7 Q 701.1,100.2 686.3,99.1 Q 671.4,98.0 678.2,90.6 Q 685.0,83.3 680.2,81.8 Q 675.5,80.3 661.4,97.9 Q 647.3,115.4 632.8,109.8 Q 618.3,104.2 617.6,98.4 Q 617.0,92.7 638.7,80.6 Q 660.5,68.4 671.3,65.9 Q 682.1,63.3 709.3,68.8 Q 736.6,74.3 721.6,75.3 Q 706.5,76.3 715.6,81.8 Q 724.7,87.4 734.5,79.2 Q 744.3,71.1 785.9,72.0 Q 827.5,72.9 833.2,64.9 Q 838.8,57.0 839.6,68.2 Q 840.4,79.3 851.5,77.2 Q 862.6,75.1 854.2,72.3 Q 845.9,69.5 847.6,63.4 Q 849.4,57.2 864.6,62.4 Q 879.9,67.6 874.1,61.2 Q 868.3,54.8 907.8,47.9 Q 947.2,40.9 963.5,44.1 Q 979.8,47.2 977.3,47.2 Q 974.8,47.2 977.0,47.8 Q 979.2,48.3 968.0,51.5 Q 956.8,54.6 954.2,56.0 Q 951.7,57.5 1075.8,63.8 Q 1200.0,70.0 1193.0,77.0 Q 1186.0,84.0 1191.6,88.2 Q 1197.2,92.4 1171.4,96.2 Q 1145.7,100.0 1134.0,115.2 Q 1122.2,130.5 1121.1,120.8 Q 1120.0,111.1 1135.5,101.4 Q 1151.0,91.8 1100.9,104.4 Q 1050.8,117.0 1061.1,119.7 Q 1071.4,122.3 1069.3,130.4 Q 1067.3,138.5 1046.1,153.0 Q 1025.0,167.5 1028.2,172.0 Q 1031.4,176.5 1029.8,180.3 Q 1028.1,184.1 1024.5,184.4 Q 1020.9,184.7 1019.7,176.3 Q 1018.4,167.8 1005.4,168.7 Q 992.4,169.7 1000.7,172.5 Q 1009.0,175.3 1007.8,188.9 Q 1006.6,202.6 1002.7,209.0 Q 998.9,215.5 993.6,219.5 Q 988.3,223.5 971.9,226.7 Q 955.4,229.9 959.4,246.0 Q 963.4,262.2 948.3,258.9 Q 933.2,255.6 940.4,275.5 Q 947.6,295.5 942.6,293.0 Q 937.6,290.5 932.6,281.6 Q 927.6,272.7 926.7,258.7 Q 925.8,244.8 915.3,234.5 Q 904.8,224.1 881.6,248.6 Q 858.5,273.1 850.7,249.4 Q 843.0,225.8 832.2,220.2 Q 821.5,214.6 790.7,207.3 Q 760.0,200.0 779.7,213.0 Q 799.4,225.9 773.0,242.0 Q 746.5,258.0 727.4,229.1 Q 708.3,200.2 725.0,230.9 Q 741.8,261.6 756.6,263.4 Q 771.4,265.2 751.0,290.4 Q 730.7,315.6 733.4,332.5 Q 736.2,349.4 727.2,364.9 Q 718.3,380.4 700.6,397.2 Q 682.8,414.0 672.1,414.2 Q 661.3,414.3 656.1,402.7 Q 651.0,391.0 641.7,338.7 Q 632.4,286.4 603.3,285.9 Q 574.2,285.5 559.1,272.0 Q 544.1,258.6 547.9,235.7 Q 551.8,212.7 566.0,196.7 Q 580.2,180.7 582.3,181.7 Q 584.4,182.6 587.2,182.2 Z\"/>\n    <path id=\"northamerica\" class=\"continent\" d=\"M 312.8,248.1 Q 322.0,249.2 326.2,262.6 Q 330.4,276.0 319.5,265.6 Q 308.7,255.3 281.8,247.1 Q 255.0,239.0 236.1,216.4 Q 217.2,193.8 226.2,208.2 Q 235.1,222.7 230.8,220.1 Q 226.4,217.6 205.9,191.7 Q 185.5,165.8 188.6,151.6 Q 191.7,137.5 173.0,121.2 Q 154.3,104.9 123.8,103.7 Q 93.4,102.5 97.2,98.8 Q 101.1,95.1 86.5,104.2 Q 72.0,113.3 63.7,115.3 Q 55.5,117.3 66.3,110.3 Q 77.2,103.2 61.7,99.1 Q 46.2,95.0 55.1,89.6 Q 64.0,84.3 55.0,84.5 Q 46.0,84.7 46.2,83.6 Q 46.5,82.5 44.1,82.2 Q 41.8,82.0 40.8,81.7 Q 39.8,81.4 39.7,81.2 Q 39.6,81.0 52.8,79.8 Q 66.0,78.5 54.9,75.3 Q 43.8,72.2 108.5,68.5 Q 173.2,64.7 207.9,71.8 Q 242.6,78.8 244.3,74.5 Q 246.0,70.2 264.2,73.1 Q 282.3,76.1 282.5,68.1 Q 282.7,60.1 295.5,68.2 Q 308.3,76.3 311.6,71.7 Q 314.9,67.1 320.4,67.5 Q 326.0,67.9 327.2,72.3 Q 328.5,76.7 307.9,81.3 Q 287.3,86.0 292.6,87.7 Q 297.9,89.5 290.7,96.3 Q 283.4,103.1 308.8,116.3 Q 334.1,129.6 336.9,110.8 Q 339.7,92.1 355.4,99.4 Q 371.1,106.7 375.6,106.2 Q 380.1,105.8 380.8,103.3 Q 381.5,100.8 382.7,99.8 Q 383.8,98.8 384.6,99.0 Q 385.4,99.2 397.2,108.6 Q 408.9,118.1 403.2,120.3 Q 397.4,122.5 406.0,124.2 Q 414.6,125.9 390.6,132.5 Q 366.7,139.1 381.8,144.0 Q 396.8,148.9 369.7,160.0 Q 342.5,171.1 343.0,173.5 Q 343.4,175.9 345.0,176.4 Q 346.7,176.9 347.4,178.8 Q 348.2,180.7 338.2,188.6 Q 328.2,196.4 330.7,203.5 Q 333.2,210.6 333.1,212.3 Q 332.9,214.0 332.9,213.8 Q 332.9,213.6 332.7,214.6 Q 332.5,215.5 332.2,215.9 Q 331.9,216.3 319.3,206.9 Q 306.7,197.4 290.4,203.2 Q 274.1,209.1 277.3,223.3 Q 280.5,237.6 295.2,232.8 Q 309.9,228.0 306.7,237.5 Q 303.5,247.0 312.8,248.1 Z\"/>\n    <path id=\"southamerica\" class=\"continent\" d=\"M 363.8,475.6 Q 355.5,476.7 351.7,466.2 Q 347.9,455.8 353.0,452.1 Q 358.2,448.4 361.9,404.9 Q 365.6,361.5 347.3,338.5 Q 328.9,315.6 336.1,301.3 Q 343.3,286.9 338.5,277.9 Q 333.6,268.8 347.4,263.6 Q 361.1,258.5 361.0,264.1 Q 361.0,269.8 363.8,264.6 Q 366.6,259.3 380.2,261.8 Q 393.8,264.2 411.4,275.0 Q 429.0,285.8 426.6,295.6 Q 424.3,305.3 435.2,304.2 Q 446.0,303.0 465.0,313.4 Q 484.0,323.8 473.7,348.6 Q 463.4,373.3 450.5,379.0 Q 437.5,384.6 428.5,400.1 Q 419.5,415.6 412.3,412.9 Q 405.2,410.2 406.7,418.6 Q 408.2,427.0 395.7,431.4 Q 383.3,435.7 377.7,455.1 Q 372.2,474.5 363.8,475.6 Z\"/>\n    <path id=\"australia\" class=\"continent\" d=\"M 1099.9,412.7 Q 1087.6,430.0 1062.4,417.4 Q 1037.2,404.9 1011.9,410.5 Q 986.7,416.1 983.3,394.5 Q 980.0,372.9 1009.9,355.0 Q 1039.9,337.1 1054.3,347.9 Q 1068.7,358.7 1070.3,350.3 Q 1072.0,341.9 1073.5,338.7 Q 1075.1,335.6 1093.6,365.5 Q 1112.1,395.5 1099.9,412.7 Z\"/>\n    <path id=\"greenland\" class=\"continent\" d=\"M 505.3,64.0 Q 451.0,100.0 436.0,89.8 Q 421.1,79.6 424.4,70.2 Q 427.7,60.9 392.1,50.1 Q 356.5,39.4 458.0,33.7 Q 559.5,28.0 505.3,64.0 Z\"/>\n    <path d=\"M 409.6,49.0 Q 387.0,40.3 393.5,36.5 Q 399.9,32.6 436.9,30.6 Q 473.8,28.5 498.8,31.9 Q 523.9,35.3 510.7,51.1 Q 497.5,67.0 470.5,79.2 Q 443.5,91.3 437.9,74.5 Q 432.3,57.7 409.6,49.0 Z\" fill=\"#eaf5f6\" opacity=\".58\" stroke=\"none\"/>\n    <path id=\"island-14\" class=\"island\" d=\"M 602.7,129.0 Q 604.6,129.5 592.8,131.3 Q 580.9,133.1 583.4,131.3 Q 585.9,129.4 587.9,129.4 Q 589.8,129.4 590.9,128.4 Q 592.1,127.5 587.2,127.3 Q 582.3,127.1 584.6,126.0 Q 586.9,124.8 585.5,124.4 Q 584.1,124.0 585.1,123.3 Q 586.0,122.6 588.5,122.4 Q 591.1,122.2 589.5,120.2 Q 587.9,118.3 588.8,117.5 Q 589.8,116.7 586.3,116.9 Q 582.8,117.2 583.5,114.9 Q 584.2,112.6 582.4,114.2 Q 580.6,115.7 582.0,113.3 Q 583.3,111.0 581.3,110.9 Q 579.2,110.9 581.3,107.7 Q 583.3,104.6 586.6,104.5 Q 589.9,104.5 587.6,106.5 Q 585.2,108.4 589.6,108.2 Q 593.9,108.0 591.3,110.0 Q 588.7,112.1 590.0,112.3 Q 591.3,112.4 589.3,112.7 Q 587.2,112.9 590.9,113.8 Q 594.5,114.7 597.3,119.2 Q 600.0,123.7 602.8,124.0 Q 605.6,124.2 603.2,126.3 Q 600.8,128.4 602.7,129.0 Z\"/>\n    <path id=\"island-25\" class=\"island\" d=\"M 578.8,122.9 Q 579.0,125.9 572.1,126.5 Q 565.3,127.2 568.2,125.8 Q 571.0,124.5 568.9,124.6 Q 566.9,124.8 568.6,123.7 Q 570.4,122.6 568.3,120.9 Q 566.3,119.2 572.9,117.6 Q 579.5,115.9 580.7,117.1 Q 581.9,118.4 580.3,119.2 Q 578.7,120.0 578.8,122.9 Z\"/>\n    <path id=\"island-23\" class=\"island\" d=\"M 549.0,84.5 Q 543.3,87.4 533.8,87.3 Q 524.3,87.3 526.6,86.4 Q 528.8,85.4 524.3,84.5 Q 519.8,83.7 523.8,82.8 Q 527.7,81.8 523.0,81.7 Q 518.2,81.7 532.1,79.9 Q 546.0,78.2 550.3,79.9 Q 554.7,81.6 549.0,84.5 Z\"/>\n    <path id=\"island-12\" class=\"island\" d=\"M 1054.5,185.4 Q 1053.3,187.6 1052.2,185.9 Q 1051.1,184.2 1043.7,185.0 Q 1036.2,185.7 1044.9,183.4 Q 1053.6,181.1 1062.6,171.5 Q 1071.5,161.9 1070.5,171.5 Q 1069.5,181.0 1062.6,182.1 Q 1055.7,183.2 1054.5,185.4 Z\"/>\n    <path id=\"island-40\" class=\"island\" d=\"M 1037.9,193.5 Q 1035.6,196.7 1033.7,192.8 Q 1031.9,188.9 1034.3,187.8 Q 1036.7,186.8 1038.5,188.5 Q 1040.3,190.2 1037.9,193.5 Z\"/>\n    <path id=\"island-9\" class=\"island\" d=\"M 753.5,384.1 Q 750.0,385.0 747.0,379.7 Q 744.1,374.4 745.3,366.4 Q 746.4,358.3 755.3,349.1 Q 764.2,339.8 766.2,345.7 Q 768.2,351.5 762.6,367.4 Q 757.0,383.3 753.5,384.1 Z\"/>\n    <path id=\"island-7\" class=\"island\" d=\"M 1090.9,323.2 Q 1100.0,333.6 1096.2,333.7 Q 1092.4,333.7 1087.5,329.2 Q 1082.5,324.7 1079.0,327.9 Q 1075.5,331.1 1069.3,329.3 Q 1063.2,327.5 1061.8,322.7 Q 1060.4,317.9 1053.2,313.8 Q 1046.0,309.7 1044.5,311.7 Q 1043.0,313.6 1041.4,311.4 Q 1039.8,309.2 1042.7,309.2 Q 1045.6,309.1 1046.0,308.0 Q 1046.5,307.0 1041.5,305.9 Q 1036.4,304.8 1038.9,303.0 Q 1041.4,301.1 1045.9,306.2 Q 1050.4,311.2 1055.0,308.1 Q 1059.6,304.9 1070.7,308.8 Q 1081.7,312.7 1090.9,323.2 Z\"/>\n    <path id=\"island-8\" class=\"island\" d=\"M 990.0,305.1 Q 983.3,313.4 975.4,311.6 Q 967.5,309.9 965.3,303.0 Q 963.0,296.1 976.8,286.4 Q 990.5,276.6 994.0,279.4 Q 997.5,282.1 993.8,285.1 Q 990.0,288.0 993.4,292.4 Q 996.7,296.7 990.0,305.1 Z\"/>\n    <path id=\"island-11\" class=\"island\" d=\"M 953.0,315.2 Q 952.4,319.7 945.5,315.2 Q 938.6,310.7 928.0,296.0 Q 917.4,281.4 931.6,290.2 Q 945.8,299.1 949.7,304.9 Q 953.6,310.8 953.0,315.2 Z\"/>\n    <path id=\"island-18\" class=\"island\" d=\"M 975.0,325.0 Q 980.0,328.6 969.7,327.2 Q 959.5,325.8 955.1,324.2 Q 950.7,322.5 960.4,321.9 Q 970.1,321.4 975.0,325.0 Z\"/>\n    <path id=\"island-22\" class=\"island\" d=\"M 1009.4,254.4 Q 1013.3,256.8 1007.7,255.4 Q 1002.1,254.0 1002.1,246.1 Q 1002.1,238.2 1004.9,238.5 Q 1007.7,238.7 1006.6,245.4 Q 1005.5,252.0 1009.4,254.4 Z\"/>\n    <path id=\"island-24\" class=\"island\" d=\"M 1019.3,278.1 Q 1016.7,280.5 1014.5,277.2 Q 1012.3,274.0 1009.3,275.1 Q 1006.3,276.3 1012.2,271.8 Q 1018.1,267.2 1020.1,271.5 Q 1022.0,275.7 1019.3,278.1 Z\"/>\n    <path id=\"island-30\" class=\"island\" d=\"M 870.1,271.9 Q 872.9,276.6 869.6,277.0 Q 866.2,277.3 865.9,275.0 Q 865.7,272.7 866.5,270.0 Q 867.4,267.2 870.1,271.9 Z\"/>\n    <path id=\"island-17\" class=\"island\" d=\"M 1171.8,450.2 Q 1166.7,454.2 1160.7,453.5 Q 1154.8,452.9 1167.9,444.8 Q 1181.1,436.7 1179.0,441.4 Q 1176.9,446.2 1171.8,450.2 Z\"/>\n    <path id=\"island-19\" class=\"island\" d=\"M 1189.2,431.2 Q 1183.1,436.7 1183.1,430.1 Q 1183.1,423.5 1182.4,423.5 Q 1181.6,423.5 1178.6,419.1 Q 1175.6,414.8 1185.4,420.2 Q 1195.2,425.6 1189.2,431.2 Z\"/>\n    <path id=\"island-21\" class=\"island\" d=\"M 339.8,228.1 Q 350.0,233.6 338.6,229.0 Q 327.1,224.4 325.6,224.4 Q 324.1,224.3 322.0,225.7 Q 319.9,227.0 318.4,227.0 Q 316.8,227.1 318.4,225.7 Q 319.9,224.3 324.7,223.5 Q 329.5,222.6 339.8,228.1 Z\"/>\n    <path id=\"island-28\" class=\"island\" d=\"M 364.8,235.7 Q 372.2,238.0 367.1,239.7 Q 361.9,241.3 356.8,240.0 Q 351.7,238.6 355.3,238.4 Q 358.8,238.2 358.0,235.9 Q 357.3,233.5 364.8,235.7 Z\"/>\n    <path id=\"island-10\" class=\"island\" d=\"M 376.7,85.9 Q 380.0,93.5 360.0,89.4 Q 339.9,85.2 349.9,81.5 Q 359.8,77.8 351.6,72.2 Q 343.4,66.7 328.6,66.7 Q 313.9,66.6 307.7,64.8 Q 301.6,63.0 314.9,58.6 Q 328.2,54.3 350.3,59.6 Q 372.4,64.9 384.0,71.3 Q 395.7,77.8 384.5,78.0 Q 373.4,78.3 376.7,85.9 Z\"/>\n    <path id=\"island-15\" class=\"island\" d=\"M 318.8,28.1 Q 293.7,27.8 338.7,25.7 Q 383.7,23.6 390.0,24.6 Q 396.3,25.5 363.0,35.8 Q 329.8,46.2 315.5,45.5 Q 301.1,44.8 322.5,36.6 Q 343.9,28.5 318.8,28.1 Z\"/>\n    <path id=\"island-0\" class=\"island\" d=\"M 0.0,76.7 Q 0.0,70.0 10.1,74.8 Q 20.2,79.5 27.3,79.5 Q 34.4,79.5 28.6,82.7 Q 22.8,85.9 14.0,82.3 Q 5.2,78.8 2.6,81.1 Q 0.0,83.3 0.0,76.7 Z\"/>\n    <path class=\"island\" transform=\"translate(1200 0) scale(-1 1)\" d=\"M 0.0,76.7 Q 0.0,70.0 10.1,74.8 Q 20.2,79.5 27.3,79.5 Q 34.4,79.5 28.6,82.7 Q 22.8,85.9 14.0,82.3 Q 5.2,78.8 2.6,81.1 Q 0.0,83.3 0.0,76.7 Z\"/>\n\n    <path d=\"M579.7 179.2 Q582.2 180.6 585.0 182.0\" fill=\"none\" stroke=\"#174F7A\" stroke-width=\"2.1\" stroke-linecap=\"round\" opacity=\".95\"/>\n\n    <!-- Very restrained interior relief accents; these do not represent borders. -->\n    <path class=\"detail\" d=\"M95 115 C131 96 162 108 185 133 M225 223 C253 205 279 220 302 244 M353 185 C375 167 398 176 414 193\"/>\n    <path class=\"detail\" d=\"M566 165 C589 149 612 157 629 175 M660 235 C684 251 693 275 696 295 M580 312 C607 334 621 365 630 394\"/>\n    <path class=\"detail\" d=\"M785 128 C820 112 857 118 891 108 M1000 145 C1040 135 1080 151 1110 169 M938 231 C966 216 990 228 1010 247\"/>\n    <path class=\"detail\" d=\"M955 423 C979 411 1005 423 1025 440 M990 455 C1014 463 1036 459 1056 449\"/>\n    <path class=\"ridge\" d=\"M176 132 C190 154 209 174 232 191 M620 285 C638 304 647 329 651 352 M921 267 C934 290 939 314 937 338\"/>\n\n  </g>\n</svg>\n"
+
+const MOON_MAP_SVG = String.raw`
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1024" viewBox="0 0 2048 1024">
+<title>Simplified equirectangular Moon map</title>
+<desc>Simple seamless lunar texture showing the major near-side and far-side maria and selected prominent impact craters. East-positive selenographic longitude; north at top.</desc>
+<defs>
+ <linearGradient id="surface" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c1c3c6"/><stop offset=".5" stop-color="#b8babd"/><stop offset="1" stop-color="#c0c2c5"/></linearGradient>
+ <linearGradient id="mare" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#858a90"/><stop offset="1" stop-color="#767c83"/></linearGradient>
+</defs>
+<rect width="2048" height="1024" fill="url(#surface)"/>
+
+<ellipse cx="352.7" cy="312.9" rx="130.8" ry="108.1" fill="#e7e8e9" opacity="0.035"/>
+<ellipse cx="1661.2" cy="341.3" rx="147.9" ry="113.8" fill="#e7e8e9" opacity="0.028"/>
+<ellipse cx="1740.8" cy="637.2" rx="136.5" ry="96.7" fill="#e7e8e9" opacity="0.03"/>
+<ellipse cx="426.7" cy="836.3" rx="142.2" ry="74.0" fill="#e7e8e9" opacity="0.03"/>
+<ellipse cx="1109.3" cy="921.6" rx="227.6" ry="68.3" fill="#e7e8e9" opacity="0.025"/>
+<path d="M 557.51,432.36 Q 557.51,398.22 563.20,364.09 Q 568.89,329.96 588.80,307.20 Q 608.71,284.44 634.31,275.91 Q 659.91,267.38 682.67,278.76 Q 705.42,290.13 719.64,304.36 Q 733.87,318.58 745.24,338.49 Q 756.62,358.40 762.31,384.00 Q 768.00,409.60 759.47,429.51 Q 750.93,449.42 742.40,466.49 Q 733.87,483.56 725.33,506.31 Q 716.80,529.07 694.04,540.44 Q 671.29,551.82 648.53,546.13 Q 625.78,540.44 605.87,526.22 Q 585.96,512.00 571.73,489.24 Q 557.51,466.49 557.51,432.36 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="666.7" cy="412.6" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 836.27,327.11 Q 830.58,312.89 839.11,292.98 Q 847.64,273.07 864.71,258.84 Q 881.78,244.62 907.38,241.78 Q 932.98,238.93 958.58,247.47 Q 984.18,256.00 1001.24,273.07 Q 1018.31,290.13 1024.00,310.04 Q 1029.69,329.96 1015.47,352.71 Q 1001.24,375.47 981.33,381.16 Q 961.42,386.84 938.67,381.16 Q 915.91,375.47 893.16,369.78 Q 870.40,364.09 856.18,352.71 Q 841.96,341.33 836.27,327.11 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="926.3" cy="315.7" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 827.73,196.27 Q 802.13,187.73 819.20,173.51 Q 836.27,159.29 861.87,156.44 Q 887.47,153.60 915.91,159.29 Q 944.36,164.98 972.80,162.13 Q 1001.24,159.29 1035.38,162.13 Q 1069.51,164.98 1103.64,167.82 Q 1137.78,170.67 1166.22,179.20 Q 1194.67,187.73 1217.42,196.27 Q 1240.18,204.80 1217.42,210.49 Q 1194.67,216.18 1160.53,210.49 Q 1126.40,204.80 1092.27,201.96 Q 1058.13,199.11 1024.00,201.96 Q 989.87,204.80 955.73,201.96 Q 921.60,199.11 887.47,201.96 Q 853.33,204.80 827.73,196.27 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1017.2" cy="185.5" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1060.98,358.40 Q 1063.82,347.02 1072.36,329.96 Q 1080.89,312.89 1100.80,304.36 Q 1120.71,295.82 1140.62,301.51 Q 1160.53,307.20 1177.60,318.58 Q 1194.67,329.96 1194.67,349.87 Q 1194.67,369.78 1180.44,384.00 Q 1166.22,398.22 1143.47,401.07 Q 1120.71,403.91 1100.80,395.38 Q 1080.89,386.84 1069.51,378.31 Q 1058.13,369.78 1060.98,358.40 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1124.1" cy="352.1" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1140.62,469.33 Q 1132.09,449.42 1137.78,432.36 Q 1143.47,415.29 1160.53,406.76 Q 1177.60,398.22 1200.36,403.91 Q 1223.11,409.60 1240.18,423.82 Q 1257.24,438.04 1262.93,457.96 Q 1268.62,477.87 1260.09,494.93 Q 1251.56,512.00 1234.49,520.53 Q 1217.42,529.07 1197.51,520.53 Q 1177.60,512.00 1163.38,500.62 Q 1149.16,489.24 1140.62,469.33 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1199.8" cy="463.1" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1305.60,415.29 Q 1302.76,398.22 1311.29,384.00 Q 1319.82,369.78 1342.58,364.09 Q 1365.33,358.40 1385.24,366.93 Q 1405.16,375.47 1413.69,392.53 Q 1422.22,409.60 1416.53,429.51 Q 1410.84,449.42 1393.78,457.96 Q 1376.71,466.49 1356.80,460.80 Q 1336.89,455.11 1322.67,443.73 Q 1308.44,432.36 1305.60,415.29 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1360.9" cy="412.8" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1268.62,563.20 Q 1257.24,534.76 1268.62,520.53 Q 1280.00,506.31 1302.76,503.47 Q 1325.51,500.62 1348.27,512.00 Q 1371.02,523.38 1385.24,540.44 Q 1399.47,557.51 1396.62,577.42 Q 1393.78,597.33 1376.71,611.56 Q 1359.64,625.78 1336.89,622.93 Q 1314.13,620.09 1297.07,605.87 Q 1280.00,591.64 1268.62,563.20 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1331.2" cy="561.9" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1180.44,594.49 Q 1177.60,580.27 1186.13,568.89 Q 1194.67,557.51 1214.58,557.51 Q 1234.49,557.51 1248.71,568.89 Q 1262.93,580.27 1265.78,597.33 Q 1268.62,614.40 1254.40,625.78 Q 1240.18,637.16 1223.11,634.31 Q 1206.04,631.47 1194.67,620.09 Q 1183.29,608.71 1180.44,594.49 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1221.0" cy="595.9" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 856.18,625.78 Q 853.33,608.71 864.71,594.49 Q 876.09,580.27 898.84,577.42 Q 921.60,574.58 944.36,583.11 Q 967.11,591.64 981.33,605.87 Q 995.56,620.09 989.87,640.00 Q 984.18,659.91 964.27,671.29 Q 944.36,682.67 918.76,676.98 Q 893.16,671.29 876.09,657.07 Q 859.02,642.84 856.18,625.78 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="921.6" cy="625.8" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 750.93,662.76 Q 750.93,648.53 759.47,631.47 Q 768.00,614.40 787.91,611.56 Q 807.82,608.71 827.73,620.09 Q 847.64,631.47 853.33,648.53 Q 859.02,665.60 844.80,679.82 Q 830.58,694.04 807.82,694.04 Q 785.07,694.04 768.00,685.51 Q 750.93,676.98 750.93,662.76 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="800.0" cy="654.2" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 861.87,568.89 Q 859.02,557.51 867.56,548.98 Q 876.09,540.44 890.31,540.44 Q 904.53,540.44 915.91,548.98 Q 927.29,557.51 924.44,571.73 Q 921.60,585.96 907.38,591.64 Q 893.16,597.33 878.93,588.80 Q 864.71,580.27 861.87,568.89 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="892.3" cy="565.6" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 804.98,480.71 Q 796.44,466.49 807.82,452.27 Q 819.20,438.04 836.27,435.20 Q 853.33,432.36 867.56,443.73 Q 881.78,455.11 881.78,472.18 Q 881.78,489.24 867.56,497.78 Q 853.33,506.31 833.42,500.62 Q 813.51,494.93 804.98,480.71 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="842.8" cy="468.9" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1024.00,446.58 Q 1018.31,432.36 1026.84,420.98 Q 1035.38,409.60 1049.60,409.60 Q 1063.82,409.60 1075.20,420.98 Q 1086.58,432.36 1083.73,446.58 Q 1080.89,460.80 1066.67,466.49 Q 1052.44,472.18 1041.07,466.49 Q 1029.69,460.80 1024.00,446.58 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1052.4" cy="439.7" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1402.31,773.69 Q 1393.78,756.62 1410.84,739.56 Q 1427.91,722.49 1456.36,719.64 Q 1484.80,716.80 1516.09,725.33 Q 1547.38,733.87 1578.67,745.24 Q 1609.96,756.62 1635.56,773.69 Q 1661.16,790.76 1652.62,810.67 Q 1644.09,830.58 1615.64,841.96 Q 1587.20,853.33 1553.07,850.49 Q 1518.93,847.64 1487.64,833.42 Q 1456.36,819.20 1433.60,804.98 Q 1410.84,790.76 1402.31,773.69 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1522.0" cy="783.5" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1479.11,520.53 Q 1467.73,500.62 1479.11,489.24 Q 1490.49,477.87 1510.40,477.87 Q 1530.31,477.87 1544.53,489.24 Q 1558.76,500.62 1558.76,517.69 Q 1558.76,534.76 1541.69,543.29 Q 1524.62,551.82 1507.56,546.13 Q 1490.49,540.44 1479.11,520.53 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1517.3" cy="512.0" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1467.73,429.51 Q 1462.04,415.29 1473.42,403.91 Q 1484.80,392.53 1504.71,395.38 Q 1524.62,398.22 1538.84,409.60 Q 1553.07,420.98 1547.38,435.20 Q 1541.69,449.42 1521.78,455.11 Q 1501.87,460.80 1487.64,452.27 Q 1473.42,443.73 1467.73,429.51 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1505.9" cy="425.9" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1444.98,190.58 Q 1439.29,176.36 1450.67,164.98 Q 1462.04,153.60 1484.80,153.60 Q 1507.56,153.60 1521.78,167.82 Q 1536.00,182.04 1527.47,199.11 Q 1518.93,216.18 1499.02,219.02 Q 1479.11,221.87 1464.89,213.33 Q 1450.67,204.80 1444.98,190.58 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1484.8" cy="186.9" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1817.60,347.02 Q 1814.76,329.96 1826.13,312.89 Q 1837.51,295.82 1860.27,292.98 Q 1883.02,290.13 1902.93,301.51 Q 1922.84,312.89 1925.69,332.80 Q 1928.53,352.71 1914.31,369.78 Q 1900.09,386.84 1877.33,386.84 Q 1854.58,386.84 1837.51,375.47 Q 1820.44,364.09 1817.60,347.02 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1870.2" cy="339.9" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 1914.31,702.58 Q 1905.78,676.98 1920.00,662.76 Q 1934.22,648.53 1959.82,651.38 Q 1985.42,654.22 2002.49,671.29 Q 2019.56,688.36 2013.87,708.27 Q 2008.18,728.18 1985.42,739.56 Q 1962.67,750.93 1942.76,739.56 Q 1922.84,728.18 1914.31,702.58 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="1962.7" cy="696.5" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<path d="M 432.36,628.62 Q 426.67,603.02 435.20,588.80 Q 443.73,574.58 463.64,568.89 Q 483.56,563.20 503.47,574.58 Q 523.38,585.96 534.76,605.87 Q 546.13,625.78 534.76,645.69 Q 523.38,665.60 500.62,674.13 Q 477.87,682.67 457.96,668.44 Q 438.04,654.22 432.36,628.62 Z" fill="url(#mare)" stroke="#92979c" stroke-width="2.4" stroke-opacity=".42"/>
+<ellipse cx="482.8" cy="619.4" rx="35" ry="17" fill="#626970" opacity=".035"/>
+<ellipse cx="971.09" cy="218.45" rx="18.32" ry="11.38" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="970.36" cy="218.79" rx="13.19" ry="7.85" fill="#737980" fill-opacity=".22"/>
+<path d="M 957.90,217.09 A 18.32,11.38 0 0 1 979.89,210.49" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="972.56" cy="219.59" rx="1.83" ry="0.91" fill="#5e646b" opacity=".46"/>
+<ellipse cx="909.65" cy="457.39" rx="11.54" ry="11.38" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="909.19" cy="457.73" rx="8.31" ry="7.85" fill="#737980" fill-opacity=".22"/>
+<path d="M 901.34,456.02 A 11.54,11.38 0 0 1 915.19,449.42" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="910.58" cy="458.52" rx="1.15" ry="0.91" fill="#5e646b" opacity=".46"/>
+<ellipse cx="754.35" cy="377.17" rx="10.25" ry="9.39" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="753.94" cy="377.45" rx="7.38" ry="6.48" fill="#737980" fill-opacity=".22"/>
+<path d="M 746.97,376.05 A 10.25,9.39 0 0 1 759.27,370.60" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="807.82" cy="465.92" rx="7.76" ry="7.68" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="807.51" cy="466.15" rx="5.59" ry="5.30" fill="#737980" fill-opacity=".22"/>
+<path d="M 802.24,465.00 A 7.76,7.68 0 0 1 811.55,460.54" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="959.15" cy="758.33" rx="17.20" ry="12.52" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="958.46" cy="758.70" rx="12.38" ry="8.64" fill="#737980" fill-opacity=".22"/>
+<path d="M 946.76,756.83 A 17.20,12.52 0 0 1 967.40,749.57" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="960.52" cy="759.58" rx="1.72" ry="1.00" fill="#5e646b" opacity=".46"/>
+<ellipse cx="942.08" cy="844.23" rx="32.57" ry="17.07" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="940.78" cy="844.74" rx="23.45" ry="11.78" fill="#737980" fill-opacity=".22"/>
+<path d="M 918.63,842.18 A 32.57,17.07 0 0 1 957.71,832.28" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="944.69" cy="845.94" rx="3.26" ry="1.37" fill="#5e646b" opacity=".46"/>
+<ellipse cx="635.45" cy="541.58" rx="14.28" ry="14.22" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="634.88" cy="542.01" rx="10.28" ry="9.81" fill="#737980" fill-opacity=".22"/>
+<path d="M 625.17,539.88 A 14.28,14.22 0 0 1 642.30,531.63" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="636.59" cy="543.00" rx="1.43" ry="1.14" fill="#5e646b" opacity=".46"/>
+<ellipse cx="1370.45" cy="562.63" rx="10.94" ry="10.81" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1370.02" cy="562.96" rx="7.88" ry="7.46" fill="#737980" fill-opacity=".22"/>
+<path d="M 1362.58,561.33 A 10.94,10.81 0 0 1 1375.70,555.06" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1371.33" cy="563.71" rx="1.09" ry="0.86" fill="#5e646b" opacity=".46"/>
+<ellipse cx="1174.19" cy="576.85" rx="10.16" ry="9.96" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1173.78" cy="577.15" rx="7.31" ry="6.87" fill="#737980" fill-opacity=".22"/>
+<path d="M 1166.87,575.66 A 10.16,9.96 0 0 1 1179.06,569.88" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1175.00" cy="577.85" rx="1.02" ry="0.80" fill="#5e646b" opacity=".46"/>
+<ellipse cx="1367.61" cy="655.93" rx="13.21" ry="11.95" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1367.08" cy="656.29" rx="9.51" ry="8.24" fill="#737980" fill-opacity=".22"/>
+<path d="M 1358.09,654.50 A 13.21,11.95 0 0 1 1373.95,647.57" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1368.67" cy="657.12" rx="1.32" ry="0.96" fill="#5e646b" opacity=".46"/>
+<ellipse cx="795.88" cy="611.56" rx="9.25" ry="8.82" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="795.51" cy="611.82" rx="6.66" ry="6.08" fill="#737980" fill-opacity=".22"/>
+<path d="M 789.22,610.50 A 9.25,8.82 0 0 1 800.31,605.38" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1122.42" cy="226.42" rx="14.22" ry="9.10" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1121.85" cy="226.69" rx="10.24" ry="6.28" fill="#737980" fill-opacity=".22"/>
+<path d="M 1112.18,225.33 A 14.22,9.10 0 0 1 1129.24,220.05" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1246.44" cy="246.33" rx="11.61" ry="7.96" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1245.97" cy="246.57" rx="8.36" ry="5.50" fill="#737980" fill-opacity=".22"/>
+<path d="M 1238.07,245.37 A 11.61,7.96 0 0 1 1252.01,240.75" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1194.10" cy="331.09" rx="10.38" ry="8.82" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1193.68" cy="331.36" rx="7.47" ry="6.08" fill="#737980" fill-opacity=".22"/>
+<path d="M 1186.63,330.04 A 10.38,8.82 0 0 1 1199.08,324.92" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1206.04" cy="680.96" rx="8.84" ry="7.68" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1205.69" cy="681.19" rx="6.37" ry="5.30" fill="#737980" fill-opacity=".22"/>
+<path d="M 1199.68,680.04 A 8.84,7.68 0 0 1 1210.29,675.58" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="712.25" cy="764.59" rx="15.92" ry="11.38" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="711.61" cy="764.93" rx="11.47" ry="7.85" fill="#737980" fill-opacity=".22"/>
+<path d="M 700.78,763.22 A 15.92,11.38 0 0 1 719.89,756.62" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="713.52" cy="765.72" rx="1.59" ry="0.91" fill="#5e646b" opacity=".46"/>
+<ellipse cx="630.90" cy="892.02" rx="33.94" ry="13.37" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="629.54" cy="892.42" rx="24.43" ry="9.22" fill="#737980" fill-opacity=".22"/>
+<path d="M 606.46,890.41 A 33.94,13.37 0 0 1 647.19,882.66" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="633.61" cy="893.35" rx="3.39" ry="1.07" fill="#5e646b" opacity=".46"/>
+<ellipse cx="1757.87" cy="625.78" rx="12.11" ry="11.38" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1757.38" cy="626.12" rx="8.72" ry="7.85" fill="#737980" fill-opacity=".22"/>
+<path d="M 1749.15,624.41 A 12.11,11.38 0 0 1 1763.68,617.81" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1758.84" cy="626.92" rx="1.21" ry="0.91" fill="#5e646b" opacity=".46"/>
+<ellipse cx="130.84" cy="534.76" rx="11.98" ry="11.95" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="130.37" cy="535.11" rx="8.62" ry="8.24" fill="#737980" fill-opacity=".22"/>
+<path d="M 122.22,533.32 A 11.98,11.95 0 0 1 136.59,526.39" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="131.80" cy="535.95" rx="1.20" ry="0.96" fill="#5e646b" opacity=".46"/>
+<ellipse cx="1820.44" cy="483.56" rx="11.42" ry="11.38" fill="#858a90" fill-opacity=".30" stroke="#777d84" stroke-opacity=".46" stroke-width="2.0"/>
+<ellipse cx="1819.99" cy="483.90" rx="8.22" ry="7.85" fill="#737980" fill-opacity=".22"/>
+<path d="M 1812.22,482.19 A 11.42,11.38 0 0 1 1825.93,475.59" fill="none" stroke="#e2e4e6" stroke-opacity=".42" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="1821.36" cy="484.69" rx="1.14" ry="0.91" fill="#5e646b" opacity=".46"/>
+<ellipse cx="164.98" cy="193.42" rx="7.32" ry="4.10" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="295.82" cy="415.29" rx="3.69" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="386.84" cy="534.76" rx="4.11" ry="4.10" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="477.87" cy="312.89" rx="4.31" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="557.51" cy="671.29" rx="4.51" ry="3.98" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="631.47" cy="221.87" rx="5.60" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="836.27" cy="164.98" rx="7.63" ry="3.70" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1012.62" cy="102.40" rx="12.55" ry="4.27" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1154.84" cy="125.16" rx="8.81" ry="3.30" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1285.69" cy="256.00" rx="5.39" ry="3.81" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1433.60" cy="318.58" rx="3.98" ry="3.30" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1592.89" cy="415.29" rx="4.05" ry="3.87" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1683.91" cy="688.36" rx="4.11" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1814.76" cy="785.07" rx="5.78" ry="3.87" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1945.60" cy="489.24" rx="3.31" ry="3.30" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="2013.87" cy="182.04" rx="6.66" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1052.44" cy="790.76" rx="5.38" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1183.29" cy="733.87" rx="4.83" ry="3.75" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1291.38" cy="836.27" rx="7.31" ry="3.98" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1496.18" cy="887.47" rx="8.67" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1655.47" cy="529.07" rx="3.30" ry="3.30" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1848.89" cy="170.67" rx="7.05" ry="3.53" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="210.49" cy="739.56" rx="5.05" ry="3.87" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="347.02" cy="881.78" rx="7.81" ry="3.30" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1041.07" cy="358.40" rx="3.70" ry="3.30" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1240.18" cy="500.62" rx="3.30" ry="3.30" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+<ellipse cx="1348.27" cy="699.73" rx="4.61" ry="3.87" fill="#777d83" fill-opacity=".16" stroke="#e0e2e4" stroke-opacity=".38" stroke-width="1.35"/>
+</svg>
+`;
+
   const EARTH_MAP_WIDTH = 1200;
   const EARTH_MAP_HEIGHT = 600;
   const earthMapCanvas = document.createElement('canvas');
@@ -1681,6 +1840,52 @@ const CONSTELLATION_LINES = {"Ursa Minor":[["Polaris","Yildun"],["Yildun","Zeta 
     console.warn('The embedded Earth SVG could not be loaded; using the simple Earth fallback.');
   };
   earthMapImage.src = earthMapBlobUrl;
+
+const MOON_MAP_WIDTH = 2048;
+const MOON_MAP_HEIGHT = 1024;
+const moonMapCanvas = document.createElement('canvas');
+moonMapCanvas.width = MOON_MAP_WIDTH;
+moonMapCanvas.height = MOON_MAP_HEIGHT;
+const moonMapCtx = moonMapCanvas.getContext('2d', { willReadFrequently: true });
+const moonMapImage = new Image();
+let moonMapPixels = null;
+let moonMapReady = false;
+
+const moonSphereCanvas = document.createElement('canvas');
+const moonSphereCtx = moonSphereCanvas.getContext('2d', { willReadFrequently: true });
+let moonSphereImageData = null;
+let moonSphereCacheKey = '';
+
+const moonMapBlobUrl = URL.createObjectURL(
+  new Blob([MOON_MAP_SVG], { type: 'image/svg+xml;charset=utf-8' })
+);
+moonMapImage.onload = () => {
+  moonMapCtx.clearRect(0, 0, MOON_MAP_WIDTH, MOON_MAP_HEIGHT);
+  moonMapCtx.drawImage(moonMapImage, 0, 0, MOON_MAP_WIDTH, MOON_MAP_HEIGHT);
+  moonMapPixels = moonMapCtx.getImageData(0, 0, MOON_MAP_WIDTH, MOON_MAP_HEIGHT);
+
+  // Make the longitude seam exactly continuous: the first and last map columns
+  // represent the same meridian and must have identical RGBA values.
+  const pixels = moonMapPixels.data;
+  for (let row = 0; row < MOON_MAP_HEIGHT; row++) {
+    const left = row * MOON_MAP_WIDTH * 4;
+    const right = left + (MOON_MAP_WIDTH - 1) * 4;
+    for (let channel = 0; channel < 4; channel++) {
+      const value = Math.round((pixels[left + channel] + pixels[right + channel]) * 0.5);
+      pixels[left + channel] = value;
+      pixels[right + channel] = value;
+    }
+  }
+  moonMapCtx.putImageData(moonMapPixels, 0, 0);
+  moonMapReady = true;
+  URL.revokeObjectURL(moonMapBlobUrl);
+  render();
+};
+moonMapImage.onerror = () => {
+  URL.revokeObjectURL(moonMapBlobUrl);
+  console.warn('Embedded Moon SVG could not be loaded; using the simple Moon fallback.');
+};
+moonMapImage.src = moonMapBlobUrl;
 
   const L = document.getElementById('left');
   const R = document.getElementById('right');
@@ -1997,7 +2202,136 @@ const CONSTELLATION_LINES = {"Ursa Minor":[["Polaris","Yildun"],["Yildun","Zeta 
     if (showEarthPoles) drawEarthPole(ctx, x, y, r, az, elevation, frontPoleSign);
   }
 
-  function body(ctx, x, y, kind, r, sunPosWorld, bodyPosWorld, az, elevation, viewZoom = 1) {
+function drawMoonGlobe(ctx, x, y, r, sunPosWorld, bodyPosWorld, az, elevation, viewZoom, moonOrientation) {
+  if (!moonMapReady || !moonMapPixels || !moonOrientation) {
+    circle(ctx, x, y, r, '#cbd3dc');
+    circle(ctx, x-r*.25, y-r*.22, r*.22, '#99a4b4');
+    circle(ctx, x+r*.28, y+r*.18, r*.16, '#a5afbd');
+    drawPhaseTerminator(ctx, x, y, r, sunPosWorld, bodyPosWorld, az, elevation, true);
+    return;
+  }
+
+  const dpr = window.devicePixelRatio || 1;
+  const outputSize = Math.max(2, Math.min(768, Math.ceil(2 * r * dpr * viewZoom)));
+
+  const dx = sunPosWorld[0] - bodyPosWorld[0];
+  const dy = sunPosWorld[1] - bodyPosWorld[1];
+  const dz = sunPosWorld[2] - bodyPosWorld[2];
+  const lightLength = Math.hypot(dx, dy, dz) || 1;
+  const lightX = dx / lightLength;
+  const lightY = dy / lightLength;
+  const lightZ = dz / lightLength;
+
+  const near = moonOrientation.near;
+  const east = moonOrientation.east;
+  const north = moonOrientation.north;
+  const cacheKey = [
+    outputSize, az.toFixed(7), elevation.toFixed(7),
+    ...near.map(v => v.toFixed(7)),
+    ...east.map(v => v.toFixed(7)),
+    ...north.map(v => v.toFixed(7)),
+    lightX.toFixed(7), lightY.toFixed(7), lightZ.toFixed(7),
+    showMoonNight ? 1 : 0
+  ].join('|');
+
+  if (cacheKey !== moonSphereCacheKey ||
+      moonSphereCanvas.width !== outputSize ||
+      moonSphereCanvas.height !== outputSize) {
+    if (moonSphereCanvas.width !== outputSize || moonSphereCanvas.height !== outputSize) {
+      moonSphereCanvas.width = outputSize;
+      moonSphereCanvas.height = outputSize;
+      moonSphereImageData = moonSphereCtx.createImageData(outputSize, outputSize);
+    }
+
+    const out = moonSphereImageData.data;
+    out.fill(0);
+    const radius = outputSize * 0.5;
+    const map = moonMapPixels.data;
+    const mapW = MOON_MAP_WIDTH;
+    const mapH = MOON_MAP_HEIGHT;
+
+    const sinAz = Math.sin(az), cosAz = Math.cos(az);
+    const sinEl = Math.sin(elevation), cosEl = Math.cos(elevation);
+
+    for (let py = 0; py < outputSize; py++) {
+      const screenY = (radius - (py + 0.5)) / radius;
+      const screenY2 = screenY * screenY;
+
+      for (let px = 0; px < outputSize; px++) {
+        const screenX = ((px + 0.5) - radius) / radius;
+        const radial2 = screenX * screenX + screenY2;
+        const radial = Math.sqrt(radial2);
+        const coverage = Math.max(0, Math.min(1, (1 - radial) * radius + 0.5));
+        if (coverage <= 0) continue;
+
+        const nxScreen = radial > 1 ? screenX / radial : screenX;
+        const nyScreen = radial > 1 ? screenY / radial : screenY;
+        const nzScreen = Math.sqrt(Math.max(0, 1 - Math.min(1, radial2)));
+
+        // Invert the same camera transform used by the Earth renderer.
+        const xView = nxScreen;
+        const yView = nyScreen * sinEl - nzScreen * cosEl;
+        const zView = nyScreen * cosEl + nzScreen * sinEl;
+        const nxWorld = xView * cosAz + yView * sinAz;
+        const nyWorld = -xView * sinAz + yView * cosAz;
+        const nzWorld = zView;
+
+        // Convert the world-space surface normal into Moon-fixed coordinates.
+        // Local +X is the sub-Earth point; +Z is lunar north; +Y is east.
+        const nxLocal = nxWorld * near[0] + nyWorld * near[1] + nzWorld * near[2];
+        const nyLocal = nxWorld * east[0] + nyWorld * east[1] + nzWorld * east[2];
+        const nzLocal = nxWorld * north[0] + nyWorld * north[1] + nzWorld * north[2];
+
+        const latitude = Math.asin(Math.max(-1, Math.min(1, nzLocal)));
+        const longitude = Math.atan2(nyLocal, nxLocal);
+        const mapX = ((longitude + Math.PI) / (Math.PI * 2)) * mapW;
+        const xFloor = Math.floor(mapX);
+        const x0 = ((xFloor % mapW) + mapW) % mapW;
+        const x1 = (x0 + 1) % mapW;
+        const tx = mapX - xFloor;
+        const mapY = Math.max(0, Math.min(mapH - 1, (0.5 - latitude / Math.PI) * (mapH - 1)));
+        const y0 = Math.floor(mapY);
+        const y1 = Math.min(mapH - 1, y0 + 1);
+        const ty = mapY - y0;
+
+        // Bilinear texture sampling, with longitude wrapping at the seam.
+        const i00 = (y0 * mapW + x0) * 4;
+        const i10 = (y0 * mapW + x1) * 4;
+        const i01 = (y1 * mapW + x0) * 4;
+        const i11 = (y1 * mapW + x1) * 4;
+        const w00 = (1 - tx) * (1 - ty);
+        const w10 = tx * (1 - ty);
+        const w01 = (1 - tx) * ty;
+        const w11 = tx * ty;
+        const red = map[i00] * w00 + map[i10] * w10 + map[i01] * w01 + map[i11] * w11;
+        const green = map[i00+1] * w00 + map[i10+1] * w10 + map[i01+1] * w01 + map[i11+1] * w11;
+        const blue = map[i00+2] * w00 + map[i10+2] * w10 + map[i01+2] * w01 + map[i11+2] * w11;
+
+        // Preserve the existing Moon Night control: only the night hemisphere
+        // darkens, with a smooth and narrow transition at the terminator.
+        const lightDot = nxWorld * lightX + nyWorld * lightY + nzWorld * lightZ;
+        const terminatorT = Math.max(0, Math.min(1, (lightDot + 0.06) / 0.12));
+        const daylightBlend = terminatorT * terminatorT * (3 - 2 * terminatorT);
+        const nightFactor = showMoonNight ? 0.18 + 0.82 * daylightBlend : 1;
+        const limbFactor = 0.88 + 0.12 * nzScreen;
+        const shade = nightFactor * limbFactor;
+
+        const index = (py * outputSize + px) * 4;
+        out[index] = red * shade;
+        out[index+1] = green * shade;
+        out[index+2] = blue * shade;
+        out[index+3] = Math.round(255 * coverage);
+      }
+    }
+
+    moonSphereCtx.putImageData(moonSphereImageData, 0, 0);
+    moonSphereCacheKey = cacheKey;
+  }
+
+  ctx.drawImage(moonSphereCanvas, x-r, y-r, 2*r, 2*r);
+}
+
+  function body(ctx, x, y, kind, r, sunPosWorld, bodyPosWorld, az, elevation, viewZoom = 1, moonOrientation = null) {
     if (kind === 'sun') {
       circle(ctx, x, y, r * 1.5, '#fbbf4a', 19);
       circle(ctx, x, y, r, '#ffdb63', 13);
@@ -2006,12 +2340,8 @@ const CONSTELLATION_LINES = {"Ursa Minor":[["Polaris","Yildun"],["Yildun","Zeta 
     else if (kind === 'earth') {
       drawEarthGlobe(ctx, x, y, r, sunPosWorld, bodyPosWorld, az, elevation, viewZoom);
     }
-    else {
-      circle(ctx, x, y, r, '#cbd3dc');
-      circle(ctx, x-r*.25, y-r*.22, r*.22, '#99a4b4');
-      circle(ctx, x+r*.28, y+r*.18, r*.16, '#a5afbd');
-
-      drawPhaseTerminator(ctx, x, y, r, sunPosWorld, bodyPosWorld, az, elevation, true);
+    else if (kind === 'moon') {
+      drawMoonGlobe(ctx, x, y, r, sunPosWorld, bodyPosWorld, az, elevation, viewZoom, moonOrientation);
     }
   }
 
@@ -2064,6 +2394,47 @@ const CONSTELLATION_LINES = {"Ursa Minor":[["Polaris","Yildun"],["Yildun","Zeta 
     const earthWorld = geo ? [0,0,0] : [ex,ey,0];
     const sunWorld = geo ? [-ex,-ey,0] : [0,0,0];
     const moonWorld = earthWorld.map((v,i) => v + lunar[i]);
+
+function normalize3(v) {
+  const length = Math.hypot(v[0], v[1], v[2]) || 1;
+  return v.map(component => component / length);
+}
+function cross3(a, b) {
+  return [
+    a[1]*b[2] - a[2]*b[1],
+    a[2]*b[0] - a[0]*b[2],
+    a[0]*b[1] - a[1]*b[0]
+  ];
+}
+function dot3(a, b) {
+  return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+}
+
+// The sub-Earth point is always the centre of the Moon's near-side map.
+const moonNearAxis = normalize3(earthWorld.map((v,i) => v - moonWorld[i]));
+
+// Normal to the currently tilted lunar orbital plane. This makes map north
+// stay aligned with lunar orbital north as the node slowly precesses.
+let moonNorthAxis = normalize3([
+  Math.sin(node) * Math.sin(inclination),
+  -Math.cos(node) * Math.sin(inclination),
+  Math.cos(inclination)
+]);
+
+// Remove any tiny numerical component along the near-side direction.
+moonNorthAxis = normalize3(moonNorthAxis.map((v,i) => v - dot3(moonNorthAxis, moonNearAxis) * moonNearAxis[i]));
+
+// East-positive longitude is placed to the viewer's right when looking
+// toward the Moon from Earth, matching the supplied selenographic SVG.
+const moonEastAxis = normalize3(cross3(moonNorthAxis, moonNearAxis));
+// Rebuild north to guarantee an exactly orthogonal basis.
+moonNorthAxis = normalize3(cross3(moonNearAxis, moonEastAxis));
+
+const moonOrientation = {
+  near: moonNearAxis,
+  east: moonEastAxis,
+  north: moonNorthAxis
+};
 
     // Camera locks are mutually exclusive. The Earth/Sun lock tracks the
     // same physical axis in both centric projections.
@@ -2631,7 +3002,8 @@ const CONSTELLATION_LINES = {"Ursa Minor":[["Polaris","Yildun"],["Yildun","Zeta 
         ctx.save();
         ctx.globalAlpha *= obj.opacity;
         circle(ctx, ...obj.xy, obj.r + .4, '#0c1424');
-        body(ctx, ...obj.xy, obj.kind, obj.r, sunWorld, obj.p, globalAzimuth, elevation, vs.zoom);
+        body(ctx, ...obj.xy, obj.kind, obj.r, sunWorld, obj.p, globalAzimuth, elevation, vs.zoom,
+             obj.kind === 'moon' ? moonOrientation : null);
 
         if (obj.kind === 'earth' && solarSpotPoint && showMoonShadow) {
           ctx.save();
@@ -2906,6 +3278,8 @@ const CONSTELLATION_LINES = {"Ursa Minor":[["Polaris","Yildun"],["Yildun","Zeta 
     showEarthShadowCone = false;
     showMoonShadow = true;
     showEarthShadow = true;
+    showMoonNight = true;
+    showEarthNight = true;
     showLabels = false;
     showGrainy = false;
     $('earthOpacity').value = 100;
