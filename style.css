@@ -173,6 +173,14 @@ main.container {
   color: var(--accent);
 }
 
+.app-type {
+  font-size: 0.85em;
+  font-style: italic;
+  color: #888;
+  margin-top: -8px;
+  margin-bottom: 8px;
+}
+
 /* Column 2: Description */
 .app-info p {
   margin: 0;
