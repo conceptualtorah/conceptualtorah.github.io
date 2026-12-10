@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Molad Visualizer</title>
-<!-- version 54 -->
+<!-- version 64 -->
 <style>
 @font-family-no-exist { font-family: 'Digital'; }
 @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
@@ -613,6 +613,8 @@ input[type=range] {
 .editable-value input { width: 78px; max-width: 100%; background: #0d1728; color: #e9f0ff; border: 1px solid #7095c7; border-radius: 3px; padding: 2px 3px; font-size: 11px; text-align: right; }
 .orbital-number-line input[type=number], .orbital-number-line select { flex: 1 1 auto; min-width: 0; width: 1px; background: #0d1728; color: #e9f0ff; border: 1px solid #526d94; border-radius: 4px; padding: 3px 5px; font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
 .orbital-number-line > label { flex: 0 0 112px; font-size: 11px; }
+.linked-input-pair { position: relative; width: 100%; }
+.linked-input-pair::after { content: "⛓"; position: absolute; right: -2px; top: 50%; transform: translateY(-50%) rotate(90deg); z-index: 2; color: #8ea6c9; font-size: 11px; line-height: 1; pointer-events: none; text-shadow: 0 1px 2px #08101d; }
 .orbital-toggle-btn {
   flex: 0 0 112px;
   width: 112px;
@@ -634,6 +636,10 @@ input[type=range] {
   color: #fff;
 }
 .star-trail-control { margin-top: 3px; }
+.moon-speed-rate { flex:0 0 62px; width:62px; min-width:62px; box-sizing:border-box; background:#0d1728; color:#e9f0ff; border:1px solid #526d94; border-radius:4px; padding:3px 4px; font-size:10px; text-align:right; font-variant-numeric:tabular-nums; }
+.moon-speed-unit { flex:0 0 32px; color:#9baccc; font-size:9px; white-space:nowrap; }
+.moon-speed-linked { flex:1 1 auto; min-width:0; width:auto; padding-right:13px; box-sizing:border-box; }
+.moon-speed-linked::after { right:0; }
 .view-fullscreen-btn {
   position: absolute; top: 8px; right: 8px; z-index: 12;
   min-width: 28px; height: 26px; padding: 2px 6px;
@@ -642,9 +648,12 @@ input[type=range] {
   cursor: pointer;
 }
 .view:fullscreen { border: 0; border-radius: 0; }
-.screen-wrapper:fullscreen { width: 100vw; height: 100vh; min-width: 0; padding: 8px; border: 0; border-radius: 0; }
-.screen-wrapper:fullscreen .view { min-height: 0; }
-.screen-wrapper:fullscreen .subscreen-pod { bottom: 8px; }
+.screen-wrapper:fullscreen { width: 100vw; height: 100vh; min-width: 0; height: 100dvh; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #000; overflow: hidden; }
+.screen-wrapper:fullscreen .view { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+.screen-wrapper:fullscreen .subscreen-pod { display: none; }
+.screen-wrapper:fullscreen .view::after { display: none; }
+.screen-wrapper:fullscreen .view-fullscreen-btn { display: none; }
+.screen-wrapper:fullscreen .projector-stage-label { display: none; }
 
 #trainWindow {position:fixed;right:22px;top:80px;width:min(440px,calc(100vw - 24px));height:390px;background:#101c30;border:1px solid #8296bc;border-radius:12px;box-shadow:0 16px 55px #000b;z-index:20;overflow:hidden;display:none}
 #trainWindow.open {display:flex;flex-direction:column}
@@ -654,8 +663,26 @@ input[type=range] {
 #trainNote {font-size:11px;text-align:center;color:#b6c6e0;padding:6px}
 /* Spherical room-projector output */
 .projector-warp-row { display:flex; align-items:center; gap:6px; margin:4px 0 7px; min-width:0; }
+.projector-playlist-list { max-height:96px; overflow:auto; margin:2px 0 7px; border:1px solid #344866; border-radius:4px; background:#0b1525; }
+.projector-playlist-empty { padding:6px 8px; color:#8799b6; font-size:10px; }
+.projector-playlist-item { display:flex; align-items:center; width:100%; min-width:0; border:0; border-radius:0; border-bottom:1px solid #253650; background:transparent; padding:5px 7px; color:#b8c8e2; text-align:left; font-size:10px; }
+.projector-playlist-item:last-child { border-bottom:0; }
+.projector-playlist-item.active { background:#29466d; color:#fff; }
+.projector-playlist-item span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.projector-playlist-index { flex:0 0 21px; color:#8ea6c9; font-variant-numeric:tabular-nums; }
 .projector-warp-name { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#aebed6; font-size:10px; }
 .projector-warp-clear { flex:0 0 24px; width:24px; min-width:24px; height:24px; padding:0; border-radius:4px; }
+.projector-player-row { display:flex; align-items:center; gap:6px; width:100%; margin:3px 0; }
+.projector-player-row button { flex:1 1 0; min-width:0; padding:5px 6px; font-size:10px; }
+.projector-player-row button:disabled { opacity:.42; cursor:not-allowed; }
+.projector-video-time { flex:0 0 auto; min-width:82px; text-align:right; color:#aebed6; font-size:10px; font-variant-numeric:tabular-nums; }
+.projector-video-seek { display:block; width:100% !important; margin:2px 0 4px !important; }
+.projector-volume-row { display:flex; align-items:center; gap:7px; width:100%; }
+.projector-volume-row label { flex:0 0 48px; color:#d5e2f7; font-size:11px; }
+.projector-volume-row input[type=range] { flex:1 1 auto; min-width:40px; width:auto; margin:0; }
+.projector-volume-row span { flex:0 0 34px; text-align:right; color:#88b9ff; font-size:10px; font-variant-numeric:tabular-nums; }
+.projector-volume-row button { flex:0 0 48px; min-width:48px; padding:4px 5px; font-size:10px; }
+
 #sphericalProjectionStage { position:fixed; inset:0; z-index:-1; display:none; background:#000; overflow:hidden; }
 #sphericalProjectionCanvas.projector-output-canvas {
   position:absolute; inset:0; z-index:7; display:block; width:100%; height:100%;
@@ -671,6 +698,18 @@ input[type=range] {
   position:absolute; left:12px; top:12px; z-index:8;
   color:rgba(230,238,250,.65); font:11px Arial,sans-serif; pointer-events:none;
 }
+#fullscreenMovieHud { position:absolute; left:0; right:0; bottom:0; z-index:14; display:none; padding:12px 18px 16px; color:#eef4ff; background:linear-gradient(180deg,rgba(5,10,18,.03),rgba(5,10,18,.88) 22%,rgba(5,10,18,.94)); box-sizing:border-box; opacity:0; transform:translateY(10px); transition:opacity .18s ease,transform .18s ease; pointer-events:none; }
+#fullscreenMovieHud.visible { display:block; opacity:1; transform:translateY(0); pointer-events:auto; }
+#fullscreenMovieHud .hud-timeline-row { display:flex; align-items:center; gap:12px; margin-bottom:7px; }
+#fullscreenMovieHud input[type=range] { accent-color:#88b9ff; }
+#fullscreenMovieSeek { flex:1 1 auto; width:100%; min-width:0; margin:0; }
+#fullscreenMovieTime { flex:0 0 auto; min-width:108px; text-align:right; color:#e6edf9; font:12px ui-monospace,monospace; }
+#fullscreenMovieHud .hud-controls-row { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
+#fullscreenMovieHud button { min-width:48px; padding:8px 12px; font-size:13px; background:rgba(34,51,77,.94); border-color:#6f88af; }
+#fullscreenMovieHud button:disabled { opacity:.4; cursor:not-allowed; }
+#fullscreenMovieVolume { width:clamp(70px,12vw,150px); margin:0 2px; }
+#fullscreenMovieTrack { display:block; margin-top:5px; text-align:center; color:#b6c7e3; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:700px) { #fullscreenMovieHud { padding:8px 8px 10px; } #fullscreenMovieHud .hud-controls-row { gap:5px; } #fullscreenMovieHud button { min-width:40px; padding:7px 8px; font-size:11px; } #fullscreenMovieTime { min-width:84px; font-size:10px; } }
 </style>
 </head>
 <body>
@@ -718,33 +757,39 @@ input[type=range] {
         </div>
       </div>
       <div class="option-group-title section-start">Orbital Mechanics</div>
-      <div class="control-line orbital-number-line">
-        <label for="daysPerYearInput">Days per year</label>
-        <input id="daysPerYearInput" type="number" min="1" max="100000" step="0.0001" value="365.2425" aria-label="Days per year">
-      </div>
-      <div class="control-line orbital-number-line">
-        <label for="degreesPerDayInput">Degrees / Day</label>
-        <input id="degreesPerDayInput" type="number" min="0.0001" max="360" step="0.000001" value="0.985647" aria-label="Degrees of Earth revolution per system day">
+      <div class="linked-input-pair">
+        <div class="control-line orbital-number-line">
+          <label for="daysPerYearInput">Days per year</label>
+          <input id="daysPerYearInput" type="number" min="1" max="100000" step="0.0001" value="365.2425" aria-label="Days per year">
+        </div>
+        <div class="control-line orbital-number-line">
+          <label for="degreesPerDayInput">Degrees / Day</label>
+          <input id="degreesPerDayInput" type="number" min="0.0001" max="360" step="0.000001" value="0.985647" aria-label="Degrees of Earth revolution per system day">
+        </div>
       </div>
       <div class="control-line orbital-number-line">
         <button id="axialPrecessionToggle" class="orbital-toggle-btn" type="button" aria-pressed="false">Axial precession (yr)</button>
         <input id="axialPrecessionPeriod" type="number" min="1" max="10000000" step="1" value="25765" aria-label="Axial precession period in years">
       </div>
-      <div class="control-line orbital-number-line">
-        <button id="orbitOffsetToggle" class="orbital-toggle-btn" type="button" aria-pressed="false">Orbit offset / radius</button>
-        <input id="orbitCenterOffsetRatio" type="number" min="0" max="0.5" step="0.000000001" value="0.034693602" aria-label="Earth Sun orbit center offset divided by orbit radius">
+      <div class="linked-input-pair">
+        <div class="control-line orbital-number-line">
+          <button id="orbitOffsetToggle" class="orbital-toggle-btn" type="button" aria-pressed="false">Orbit offset / radius</button>
+          <input id="orbitCenterOffsetRatio" type="number" min="0" max="0.5" step="0.000000001" value="0.034693602" aria-label="Earth Sun orbit center offset divided by orbit radius">
+        </div>
+        <div class="control-line orbital-number-line">
+          <label for="orbitOffsetTanInput">Orbit Offset tan(x)</label>
+          <input id="orbitOffsetTanInput" type="number" min="0" max="26.565051" step="0.001" value="1.987" aria-label="Angle x in degrees; orbit offset divided by radius equals tan(x)">
+        </div>
       </div>
-      <div class="control-line orbital-number-line">
-        <label for="orbitOffsetTanInput">Orbit Offset tan(x)</label>
-        <input id="orbitOffsetTanInput" type="number" min="0" max="26.565051" step="0.001" value="1.987" aria-label="Angle x in degrees; orbit offset divided by radius equals tan(x)">
-      </div>
-      <div class="control-line orbital-number-line">
-        <button id="orbitOffsetRotationToggle" class="orbital-toggle-btn" type="button" aria-pressed="false">offset rotation (yr)</button>
-        <input id="orbitOffsetRotationPeriod" type="number" min="1" max="10000000" step="1" value="111700" aria-label="Earth Sun orbit offset rotation period in years">
-      </div>
-      <div class="control-line orbital-number-line">
-        <label for="orbitOffsetRateInput">Offset Rotation / Day</label>
-        <input id="orbitOffsetRateInput" type="number" min="0.000000001" max="1" step="0.000000001" value="0.000041666" aria-label="Linked offset rotation rate per system day">
+      <div class="linked-input-pair">
+        <div class="control-line orbital-number-line">
+          <button id="orbitOffsetRotationToggle" class="orbital-toggle-btn" type="button" aria-pressed="false">offset rotation (yr)</button>
+          <input id="orbitOffsetRotationPeriod" type="number" min="1" max="10000000" step="1" value="111700" aria-label="Earth Sun orbit offset rotation period in years">
+        </div>
+        <div class="control-line orbital-number-line">
+          <label for="orbitOffsetRateInput">Offset Rotation / Day</label>
+          <input id="orbitOffsetRateInput" type="number" min="0.000000001" max="1" step="0.000000001" value="0.000041666" aria-label="Linked offset rotation rate per system day">
+        </div>
       </div>
       <div class="control-line orbital-number-line">
         <label for="referenceFrameSelect">Reference frame</label>
@@ -761,7 +806,7 @@ input[type=range] {
       <div class="control-line">
         <button id="moonOrbitTiltToggle" class="orbital-toggle-btn" type="button" aria-pressed="false">Moon Orbit Tilt</button>
         <div class="range-line">
-          <input id="orbitTilt" type="range" min="0" max="30" value="5.15" step="0.05">
+          <input id="orbitTilt" type="range" min="0" max="90" value="5.15" step="0.05">
           <span class="range-value" id="tiltText">5.15°</span>
         </div>
       </div>
@@ -774,9 +819,11 @@ input[type=range] {
       </div>
       <div class="control-line">
         <label for="moonSpeed">Moon Speed</label>
-        <div class="range-line">
-          <input id="moonSpeed" type="range" min="0" max="2" value="1" step="0.01">
-          <span class="range-value" id="moonSpeedText">1.00×</span>
+        <div class="linked-input-pair moon-speed-linked">
+          <div class="range-line">
+            <input id="moonSpeed" type="range" min="0" max="2" value="1" step="0.001">
+            <input id="moonSpeedSidereal" class="moon-speed-rate" type="number" min="0" max="26.4" step="0.001" value="13.176" title="Moon sidereal angular speed in degrees per day" aria-label="Moon speed in sidereal degrees per day"><span class="moon-speed-unit">°/day</span>
+          </div>
         </div>
       </div>
       <div class="option-row">
@@ -924,7 +971,7 @@ input[type=range] {
       <div class="control-line star-trail-control">
         <label for="starTrailLength">Trail length</label>
         <div class="range-line">
-          <input id="starTrailLength" type="range" min="0.5" max="60" value="2" step="0.5">
+          <input id="starTrailLength" type="range" min="0.5" max="600" value="2" step="0.5">
           <span id="starTrailLengthText" class="range-value">2.0 s</span>
         </div>
       </div>
@@ -1028,6 +1075,9 @@ input[type=range] {
       <div class="option-row">
         <button id="topoSolsticeArcsBtn" class="wide-button" aria-pressed="false">Solstice Sun Arcs: Off</button>
       </div>
+      <div class="option-row">
+        <button id="topoEarthLocationRingsBtn" class="wide-button" aria-pressed="false">Earth Man-Location Rings: Off</button>
+      </div>
       <div class="sidebar-divider"></div>
       <div class="option-group-title">Room Projection</div>
       <div class="option-row">
@@ -1039,9 +1089,36 @@ input[type=range] {
         <button id="clearProjectorWarpBtn" class="projector-warp-clear" type="button" title="Unload warp file" aria-label="Unload warp file" disabled>×</button>
       </div>
       <div class="option-row">
+        <button id="projectorOutsideMirrorBtn" class="wide-button" type="button" aria-pressed="false">Pixels Outside Mirror: Off</button>
+      </div>
+      <div class="option-row">
+        <button id="loadProjectorVideoBtn" class="wide-button" type="button">Load Fisheye Movie</button>
+        <input id="projectorVideoFileInput" type="file" accept="video/*,.mp4,.m4v,.mov,.webm,.ogv" multiple hidden>
+      </div>
+      <div id="projectorPlaylistList" class="projector-playlist-list" aria-label="Fisheye movie playlist"><div class="projector-playlist-empty">No movies in playlist</div></div>
+      <div class="projector-warp-row">
+        <span id="projectorVideoName" class="projector-warp-name">No movie loaded</span>
+        <button id="clearProjectorVideoBtn" class="projector-warp-clear" type="button" title="Unload movie" aria-label="Unload movie" disabled>×</button>
+      </div>
+      <div class="projector-player-row">
+        <button id="projectorLiveSourceBtn" class="active" type="button" aria-pressed="true">Live Simulation</button>
+        <button id="projectorMovieSourceBtn" type="button" aria-pressed="false" disabled>Movie Source</button>
+      </div>
+      <div class="projector-player-row">
+        <button id="projectorVideoPlayBtn" type="button" disabled>Play Movie</button>
+        <span id="projectorVideoTime" class="projector-video-time">00:00 / 00:00</span>
+      </div>
+      <input id="projectorVideoSeek" class="projector-video-seek" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Movie position">
+      <div class="projector-volume-row">
+        <label for="projectorVideoVolume">Volume</label>
+        <input id="projectorVideoVolume" type="range" min="0" max="100" value="100" step="1">
+        <span id="projectorVideoVolumeText">100%</span>
+        <button id="projectorVideoMuteBtn" type="button" aria-pressed="false">Mute</button>
+      </div>
+      <div class="option-row">
         <button id="sphericalProjectionBtn" class="wide-button" type="button" aria-pressed="false">Spherical Mirror Projection: Off</button>
       </div>
-      <div class="hint">Uses the separate Topocentric fisheye view as the source and maps it through the selected mirror calibration mesh. The projection appears inside the Topocentric view. Move this browser window to the projector display, then use that view’s fullscreen button when ready.</div>
+      <div class="hint">A loaded fisheye movie can play directly in the Topocentric view without a warp file. Turn on Spherical Mirror Projection to map the live view or movie through a mirror calibration mesh. Pixels Outside Mirror reveals projector pixels that miss the mirror and strike the room directly. Movie sound plays through the browser.</div>
       <div class="hint">Topocentric camera position and local-up alignment follow the selected planet and the man's location automatically. Perspective mode uses a shared sky/ground camera; the FOV controls remain editable in every view. The local azimuth grid is upper-hemisphere-only in perspective mode and full-sphere in orthographic mode.</div>
     </section>
   </aside>
@@ -1084,7 +1161,24 @@ input[type=range] {
   <canvas id="sphericalProjectionCanvas"></canvas>
   <div id="projectorStageLabel">Topocentric spherical projection</div>
   <button id="exitSphericalProjection" type="button" title="Exit spherical projection" aria-label="Exit spherical projection">×</button>
+  <div id="fullscreenMovieHud" aria-label="Movie playback controls">
+    <div class="hud-timeline-row">
+      <input id="fullscreenMovieSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="Movie timeline">
+      <span id="fullscreenMovieTime">00:00 / 00:00</span>
+    </div>
+    <div class="hud-controls-row">
+      <button id="fullscreenMovieStop" type="button" title="Stop and return to start">■ Stop</button>
+      <button id="fullscreenMovieBack10" type="button" title="Back 10 seconds">−10s</button>
+      <button id="fullscreenMoviePlayPause" type="button">Ⅱ Pause</button>
+      <button id="fullscreenMovieForward10" type="button" title="Forward 10 seconds">+10s</button>
+      <button id="fullscreenMovieNext" type="button">Next Video ›</button>
+      <input id="fullscreenMovieVolume" type="range" min="0" max="100" value="100" step="1" aria-label="Movie volume">
+      <button id="fullscreenMovieMute" type="button" aria-pressed="false">Mute</button>
+    </div>
+    <span id="fullscreenMovieTrack">No movie loaded</span>
+  </div>
 </div>
+<video id="projectorVideoSource" playsinline preload="metadata" hidden></video>
 
 <aside id="trainWindow" aria-label="Bottle and train model">
   <div id="trainHeader"><span>Bottle & Train · Linked Moon Orbit</span><button id="trainClose" title="Close">✕</button></div>
@@ -2858,8 +2952,19 @@ moonMapImage.src = moonMapBlobUrl;
   let sphericalProjectionActive = false;
   let topoFisheyeActive = false;
   let projectorWarpMesh = null;
+  let showProjectorPixelsOutsideMirror = false;
   let projectorWarpFileName = '';
   let projectorWarpError = '';
+  const projectorVideo = document.getElementById('projectorVideoSource');
+  let projectorVideoObjectUrl = '';
+  let projectorVideoFileName = '';
+  let projectorVideoSourceActive = false;
+  let projectorVideoSeeking = false;
+  let projectorVideoMuted = false;
+  const projectorPlaylist = [];
+  let projectorPlaylistIndex = -1;
+  let projectorFullscreenSeeking = false;
+  let projectorHudHideTimer = null;
 
   let day = 0;
   let direction = 0;
@@ -2910,6 +3015,7 @@ moonMapImage.src = moonMapBlobUrl;
   let showOtherAzimuthGrid = false;
   let showTopoCardinalLabels = false;
   let showTopoSolsticeArcs = false;
+  let showTopoEarthLocationRings = false;
   
   // Sun and Earth share one complete camera record. Topocentric owns a separate
   // record, so its zoom, pan, rotation, elevation, and camera locks are saved
@@ -2964,9 +3070,16 @@ moonMapImage.src = moonMapBlobUrl;
   }
   function syncLinkedCameraRotation(sourceMode) {
     if (!linkSunEarthCameraRotation || (sourceMode !== 'sun' && sourceMode !== 'earth')) return;
+    const otherMode = sourceMode === 'sun' ? 'earth' : 'sun';
     const source = cameraStates[sourceMode];
-    const other = cameraStates[sourceMode === 'sun' ? 'earth' : 'sun'];
-    other.azimuth = source.azimuth;
+    const other = cameraStates[otherMode];
+    // A locked view continually adjusts its own azimuth to face its target.
+    // Do not copy that automatic horizontal adjustment into the other view;
+    // otherwise vertical movement in the locked view makes the unlocked view
+    // snap sideways. Keep the linked elevation and roll behavior unchanged.
+    if (!cameraLockTargetForMode(sourceMode) && !cameraLockTargetForMode(otherMode)) {
+      other.azimuth = source.azimuth;
+    }
     other.elevation = source.elevation;
     other.roll = source.roll;
   }
@@ -2990,15 +3103,18 @@ moonMapImage.src = moonMapBlobUrl;
     return { ctx, w: r.width, h: r.height, dpr: d };
   }
 
-  // Parse the same five-column calibration mesh used by the Python/OpenGL player:
-  // screen X/Y, source U/V, and a 0/1 vertex-validity flag.
+  // Parse mesh format 2 (legacy five-value rows) or format 3 (six-value rows):
+  // screen X/Y, source U/V, mirror-hit flag, and brightness-compensation gain.
   function parseProjectorWarpMesh(text) {
     const lines = String(text).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     if (lines.length < 4) throw new Error('The file is too short to contain a calibration mesh.');
 
-    // The first line is the format/version marker; the second line gives the
-    // independent horizontal and vertical grid dimensions. Neither dimension
-    // is fixed, and rectangular meshes are fully supported.
+    const formatVersion = Number(lines[0]);
+    if (formatVersion !== 2 && formatVersion !== 3) {
+      throw new Error(`Unsupported mesh format version: ${lines[0]}. Expected version 2 or 3.`);
+    }
+    const isSixValueFormat = formatVersion >= 3;
+
     const grid = lines[1].split(/\s+/).map(Number);
     const stepsX = grid[0], stepsY = grid[1];
     if (!Number.isSafeInteger(stepsX) || !Number.isSafeInteger(stepsY) || stepsX < 2 || stepsY < 2) {
@@ -3011,31 +3127,58 @@ moonMapImage.src = moonMapBlobUrl;
 
     const sourcePositions = new Float32Array(vertexCount * 2);
     const sourceTexCoords = new Float32Array(vertexCount * 2);
-    const valid = new Uint8Array(vertexCount);
-    let validVertexCount = 0;
+    const sourceMirrorHits = new Float32Array(vertexCount);
+    const sourceBrightnessGains = new Float32Array(vertexCount);
+    const usable = new Uint8Array(vertexCount);
+    let usableVertexCount = 0;
+
     for (let i = 0; i < vertexCount; i++) {
       const parts = lines[i + 2].split(/\s+/).map(Number);
-      if (parts.length < 5 || parts.slice(0, 5).some(value => !Number.isFinite(value))) {
+      const requiredValues = isSixValueFormat ? 6 : 5;
+      if (parts.length < requiredValues || parts.slice(0, requiredValues).some(value => !Number.isFinite(value))) {
         throw new Error(`Invalid vertex data at row ${i + 1}.`);
       }
-      const [x, y, u, v, flag] = parts;
-      // Keep the calibration file's coordinates as-authored. Some projectors
-      // intentionally use overscan coordinates outside the -1..1 / 0..1 range.
+
+      const [x, y, u, v, marker, gain] = parts;
+      if (isSixValueFormat && gain < 0) {
+        throw new Error(`Negative brightness compensation at row ${i + 1}.`);
+      }
+
+      // Preserve projector coordinates exactly, including deliberate overscan.
       sourcePositions[i * 2] = x;
       sourcePositions[i * 2 + 1] = y;
       sourceTexCoords[i * 2] = u;
       sourceTexCoords[i * 2 + 1] = v;
-      valid[i] = flag > 0 ? 1 : 0;
-      if (valid[i]) validVertexCount++;
+
+      if (isSixValueFormat) {
+        // Version 3 keeps mirror-hit status separate from point validity.
+        // A positive gain means the Blender ray reached the receiving Room
+        // surface; zero means there is no valid source UV for this sample.
+        // Keep valid direct (outside-mirror) hits; the shader toggle controls
+        // whether those points are displayed.
+        usable[i] = gain > 0 ? 1 : 0;
+        sourceMirrorHits[i] = marker > 0.5 ? 1 : 0;
+        sourceBrightnessGains[i] = Math.min(8, gain);
+      } else {
+        // Version 2 used its fifth value only as a positive/zero validity
+        // marker in the HTML renderer. The original 1.0/0.7 distinction was
+        // not applied as brightness there, so legacy files keep neutral gain.
+        usable[i] = marker > 0 ? 1 : 0;
+        sourceMirrorHits[i] = marker >= 0.9 ? 1 : 0;
+        sourceBrightnessGains[i] = marker > 0 ? 1.0 : 0;
+      }
+      if (usable[i]) usableVertexCount++;
     }
 
-    // Expand the grid into non-indexed triangles. This avoids the 16-bit index
-    // limit of WebGL 1, so mesh dimensions are not capped at 65,535 vertices.
-    // The typed arrays grow only as valid triangles are encountered.
+    // Expand only triangles whose three samples reached a receiving surface.
+    // This prevents fallback UVs from invalid rays from being interpolated into
+    // the calibrated projection. Valid outside-mirror samples remain included.
     const maxCellCount = (stepsX - 1) * (stepsY - 1);
     let capacityVertices = Math.max(6, Math.min(16384, maxCellCount * 6));
     let positions = new Float32Array(capacityVertices * 2);
     let texCoords = new Float32Array(capacityVertices * 2);
+    let mirrorHits = new Float32Array(capacityVertices);
+    let brightnessGains = new Float32Array(capacityVertices);
     let outputVertexCount = 0;
 
     const ensureOutputCapacity = requiredVertices => {
@@ -3044,10 +3187,16 @@ moonMapImage.src = moonMapBlobUrl;
       while (nextCapacity < requiredVertices) nextCapacity = Math.max(nextCapacity * 2, requiredVertices);
       const nextPositions = new Float32Array(nextCapacity * 2);
       const nextTexCoords = new Float32Array(nextCapacity * 2);
+      const nextMirrorHits = new Float32Array(nextCapacity);
+      const nextBrightnessGains = new Float32Array(nextCapacity);
       nextPositions.set(positions.subarray(0, outputVertexCount * 2));
       nextTexCoords.set(texCoords.subarray(0, outputVertexCount * 2));
+      nextMirrorHits.set(mirrorHits.subarray(0, outputVertexCount));
+      nextBrightnessGains.set(brightnessGains.subarray(0, outputVertexCount));
       positions = nextPositions;
       texCoords = nextTexCoords;
+      mirrorHits = nextMirrorHits;
+      brightnessGains = nextBrightnessGains;
       capacityVertices = nextCapacity;
     };
 
@@ -3062,6 +3211,8 @@ moonMapImage.src = moonMapBlobUrl;
         positions[dest + 1] = sourcePositions[source + 1];
         texCoords[dest] = sourceTexCoords[source];
         texCoords[dest + 1] = sourceTexCoords[source + 1];
+        mirrorHits[outputVertexCount + j] = sourceMirrorHits[sourceIndex];
+        brightnessGains[outputVertexCount + j] = sourceBrightnessGains[sourceIndex];
       }
       outputVertexCount += 3;
     };
@@ -3072,46 +3223,24 @@ moonMapImage.src = moonMapBlobUrl;
         const v1 = v0 + 1;
         const v2 = (y + 1) * stepsX + x;
         const v3 = v2 + 1;
-        if (valid[v0] && valid[v1] && valid[v2]) appendTriangle(v0, v1, v2);
-        if (valid[v1] && valid[v3] && valid[v2]) appendTriangle(v1, v3, v2);
+        if (usable[v0] && usable[v1] && usable[v2]) appendTriangle(v0, v1, v2);
+        if (usable[v1] && usable[v3] && usable[v2]) appendTriangle(v1, v3, v2);
       }
     }
-    if (validVertexCount < 3 || outputVertexCount < 3) {
+    if (usableVertexCount < 3 || outputVertexCount < 3) {
       throw new Error('The mesh contains no usable projection triangles.');
     }
 
-    // Use only vertices that belong to rendered triangles when calculating
-    // the output bounds. Some calibration meshes contain valid boundary
-    // samples that do not form a complete triangle at low resolutions; using
-    // those unused samples makes the visible mesh appear smaller. Grid
-    // resolution should affect tessellation detail, not the output scale.
-    let minTriangleX = Infinity, maxTriangleX = -Infinity;
-    let minTriangleY = Infinity, maxTriangleY = -Infinity;
-    for (let i = 0; i < outputVertexCount * 2; i += 2) {
-      const x = positions[i], y = positions[i + 1];
-      minTriangleX = Math.min(minTriangleX, x);
-      maxTriangleX = Math.max(maxTriangleX, x);
-      minTriangleY = Math.min(minTriangleY, y);
-      maxTriangleY = Math.max(maxTriangleY, y);
-    }
-    const outputSpanX = Math.max(1e-9, maxTriangleX - minTriangleX);
-    const outputSpanY = Math.max(1e-9, maxTriangleY - minTriangleY);
-    const outputCenterX = (minTriangleX + maxTriangleX) * 0.5;
-    const outputCenterY = (minTriangleY + maxTriangleY) * 0.5;
-    const normalizedPositions = positions.slice(0, outputVertexCount * 2);
-    for (let i = 0; i < normalizedPositions.length; i += 2) {
-      normalizedPositions[i] = ((normalizedPositions[i] - outputCenterX) / outputSpanX) * 2;
-      normalizedPositions[i + 1] = ((normalizedPositions[i + 1] - outputCenterY) / outputSpanY) * 2;
-    }
-
     return {
-      positions: normalizedPositions,
+      positions: positions.slice(0, outputVertexCount * 2),
       texCoords: texCoords.slice(0, outputVertexCount * 2),
+      mirrorHits: mirrorHits.slice(0, outputVertexCount),
+      brightnessGains: brightnessGains.slice(0, outputVertexCount),
       vertexCount: outputVertexCount,
       stepsX,
       stepsY,
-      outputAspect: outputSpanX / outputSpanY,
-      validVertexCount,
+      formatVersion,
+      usableVertexCount,
       triangleCount: outputVertexCount / 3
     };
   }
@@ -3119,8 +3248,9 @@ moonMapImage.src = moonMapBlobUrl;
   const projectorCanvas = document.getElementById('sphericalProjectionCanvas');
   const projectorStage = document.getElementById('sphericalProjectionStage');
   const projectorStageLabel = document.getElementById('projectorStageLabel');
-  const projectorExitButton = document.getElementById('exitSphericalProjection');
-  let projectorHostView = null;
+    const projectorExitButton = document.getElementById('exitSphericalProjection');
+    const fullscreenMovieHud = document.getElementById('fullscreenMovieHud');
+    let projectorHostView = null;
 
   function visibleTopocentricCanvas() {
     const index = visibleViewModes.indexOf('topo');
@@ -3142,6 +3272,8 @@ moonMapImage.src = moonMapBlobUrl;
     projectorStageLabel.classList.add('projector-stage-label');
     hostView.appendChild(projectorExitButton);
     projectorExitButton.classList.add('projector-exit-button');
+    fullscreenMovieHud.classList.remove('regular-movie-hud');
+    hostView.appendChild(fullscreenMovieHud);
     return true;
   }
 
@@ -3154,6 +3286,9 @@ moonMapImage.src = moonMapBlobUrl;
     projectorStage.appendChild(projectorCanvas);
     projectorStage.appendChild(projectorStageLabel);
     projectorStage.appendChild(projectorExitButton);
+    fullscreenMovieHud.classList.remove('regular-movie-hud');
+    projectorStage.appendChild(fullscreenMovieHud);
+    hideFullscreenMovieHud();
   }
 
   const projectorGL = projectorCanvas.getContext('webgl', {
@@ -3169,14 +3304,43 @@ moonMapImage.src = moonMapBlobUrl;
     const vertexSource = `
       attribute vec2 a_position;
       attribute vec2 a_texCoord;
+      attribute float a_mirrorHit;
+      attribute float a_brightnessGain;
       varying vec2 v_texCoord;
-      void main() { gl_Position = vec4(a_position, 0.0, 1.0); v_texCoord = a_texCoord; }
+      varying float v_mirrorHit;
+      varying float v_brightnessGain;
+      void main() {
+        gl_Position = vec4(a_position, 0.0, 1.0);
+        v_texCoord = a_texCoord;
+        v_mirrorHit = a_mirrorHit;
+        v_brightnessGain = a_brightnessGain;
+      }
     `;
     const fragmentSource = `
       precision mediump float;
       varying vec2 v_texCoord;
+      varying float v_mirrorHit;
+      varying float v_brightnessGain;
       uniform sampler2D u_source;
-      void main() { gl_FragColor = texture2D(u_source, v_texCoord); }
+      uniform float u_showOutsideMirror;
+      vec3 srgbToLinear(vec3 color) {
+        vec3 low = color / 12.92;
+        vec3 high = pow((color + vec3(0.055)) / 1.055, vec3(2.4));
+        return mix(low, high, step(vec3(0.04045), color));
+      }
+      vec3 linearToSrgb(vec3 color) {
+        color = max(color, vec3(0.0));
+        vec3 low = color * 12.92;
+        vec3 high = 1.055 * pow(color, vec3(1.0 / 2.4)) - vec3(0.055);
+        return mix(low, high, step(vec3(0.0031308), color));
+      }
+      void main() {
+        if (u_showOutsideMirror < 0.5 && v_mirrorHit < 0.5) discard;
+        vec4 sourceColor = texture2D(u_source, v_texCoord);
+        vec3 linearColor = srgbToLinear(sourceColor.rgb);
+        linearColor = min(linearColor * max(v_brightnessGain, 0.0), vec3(1.0));
+        gl_FragColor = vec4(linearToSrgb(linearColor), sourceColor.a);
+      }
     `;
     const compile = (type, source) => {
       const shader = gl.createShader(type);
@@ -3202,6 +3366,8 @@ moonMapImage.src = moonMapBlobUrl;
     }
     const positionBuffer = gl.createBuffer();
     const uvBuffer = gl.createBuffer();
+    const mirrorBuffer = gl.createBuffer();
+    const brightnessBuffer = gl.createBuffer();
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -3209,10 +3375,13 @@ moonMapImage.src = moonMapBlobUrl;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     projectorGLState = {
-      program, positionBuffer, uvBuffer, texture,
+      program, positionBuffer, uvBuffer, mirrorBuffer, brightnessBuffer, texture,
       positionLocation: gl.getAttribLocation(program, 'a_position'),
       uvLocation: gl.getAttribLocation(program, 'a_texCoord'),
+      mirrorLocation: gl.getAttribLocation(program, 'a_mirrorHit'),
+      brightnessLocation: gl.getAttribLocation(program, 'a_brightnessGain'),
       sourceLocation: gl.getUniformLocation(program, 'u_source'),
+      showOutsideMirrorLocation: gl.getUniformLocation(program, 'u_showOutsideMirror'),
       uploadedMesh: null
     };
     return true;
@@ -3226,6 +3395,10 @@ moonMapImage.src = moonMapBlobUrl;
     gl.bufferData(gl.ARRAY_BUFFER, projectorWarpMesh.positions, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, state.uvBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, projectorWarpMesh.texCoords, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.mirrorBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, projectorWarpMesh.mirrorHits, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.brightnessBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, projectorWarpMesh.brightnessGains, gl.STATIC_DRAW);
     state.uploadedMesh = projectorWarpMesh;
     return true;
   }
@@ -3244,11 +3417,13 @@ moonMapImage.src = moonMapBlobUrl;
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    // Keep the output canvas size independent of calibration-mesh resolution.
-    const meshAspect = width / height;
+    // The projector output is always 1920:1080 (16:9), regardless of the
+    // browser view's shape or the calibration mesh's sampling resolution.
+    // Fit the largest possible 16:9 viewport inside the available canvas.
+    const targetAspect = 16 / 9;
     let viewportWidth = width, viewportHeight = height;
-    if (width / height > meshAspect) viewportWidth = Math.round(height * meshAspect);
-    else viewportHeight = Math.round(width / meshAspect);
+    if (width / height > targetAspect) viewportWidth = Math.round(height * targetAspect);
+    else viewportHeight = Math.round(width / targetAspect);
     gl.viewport(
       Math.round((width - viewportWidth) * 0.5),
       Math.round((height - viewportHeight) * 0.5),
@@ -3262,12 +3437,154 @@ moonMapImage.src = moonMapBlobUrl;
     gl.bindBuffer(gl.ARRAY_BUFFER, state.uvBuffer);
     gl.enableVertexAttribArray(state.uvLocation);
     gl.vertexAttribPointer(state.uvLocation, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.mirrorBuffer);
+    gl.enableVertexAttribArray(state.mirrorLocation);
+    gl.vertexAttribPointer(state.mirrorLocation, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, state.brightnessBuffer);
+    gl.enableVertexAttribArray(state.brightnessLocation);
+    gl.vertexAttribPointer(state.brightnessLocation, 1, gl.FLOAT, false, 0, 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, state.texture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, projectorSourceCanvas);
     gl.uniform1i(state.sourceLocation, 0);
+    gl.uniform1f(state.showOutsideMirrorLocation, showProjectorPixelsOutsideMirror ? 1.0 : 0.0);
     gl.drawArrays(gl.TRIANGLES, 0, projectorWarpMesh.vertexCount);
+  }
+
+  // Match the Python player: center-crop each movie frame to a square fisheye
+  // image, then feed that image through the exact same calibration mesh.
+  function drawProjectorVideoFrame() {
+    if (!projectorVideoSourceActive || projectorVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
+    const videoWidth = projectorVideo.videoWidth;
+    const videoHeight = projectorVideo.videoHeight;
+    if (!videoWidth || !videoHeight) return false;
+    const cropSize = Math.min(videoWidth, videoHeight);
+    const sx = (videoWidth - cropSize) * 0.5;
+    const sy = (videoHeight - cropSize) * 0.5;
+    const ctx = projectorSourceCanvas.getContext('2d');
+    ctx.clearRect(0, 0, projectorSourceCanvas.width, projectorSourceCanvas.height);
+    ctx.drawImage(
+      projectorVideo, sx, sy, cropSize, cropSize,
+      0, 0, projectorSourceCanvas.width, projectorSourceCanvas.height
+    );
+    return true;
+  }
+
+  // In ordinary mode, show the same square fisheye movie directly in the
+  // Topocentric view. No calibration mesh or WebGL projector warp is involved.
+  function drawProjectorVideoInRegularView() {
+    if (sphericalProjectionActive || !projectorVideoSourceActive) return false;
+    const topoIndex = visibleViewModes.indexOf('topo');
+    if (topoIndex < 0 || !drawProjectorVideoFrame()) return false;
+    const canvas = canvases[topoIndex];
+    const wrapper = canvas.closest('.screen-wrapper');
+    const hostView = canvas.closest('.view');
+    if (!wrapper || wrapper.classList.contains('hidden') || !hostView) return false;
+
+    // Reuse the same playback HUD in ordinary Topocentric video mode.
+    // It is mounted over the video, but remains hidden until the user clicks.
+    if (fullscreenMovieHud.parentElement !== hostView) hostView.appendChild(fullscreenMovieHud);
+    fullscreenMovieHud.classList.add('regular-movie-hud');
+
+    const { ctx, w, h } = size(canvas);
+    ctx.save();
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    const side = Math.min(w, h);
+    ctx.drawImage(
+      projectorSourceCanvas,
+      (w - side) * 0.5, (h - side) * 0.5,
+      side, side
+    );
+    ctx.restore();
+    return true;
+  }
+
+  function formatProjectorTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) seconds = 0;
+    const total = Math.floor(seconds);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    return hours > 0
+      ? `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+      : `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function updateProjectorVideoUI() {
+    const loaded = !!projectorVideoObjectUrl;
+    const duration = Number.isFinite(projectorVideo.duration) ? projectorVideo.duration : 0;
+    $('projectorVideoName').textContent = loaded ? projectorVideoFileName : 'No movie loaded';
+    $('projectorVideoName').title = loaded ? projectorVideoFileName : '';
+    $('clearProjectorVideoBtn').disabled = !projectorPlaylist.length;
+    $('projectorMovieSourceBtn').disabled = !loaded;
+    $('projectorVideoPlayBtn').disabled = !loaded;
+    $('projectorVideoSeek').disabled = !loaded || !duration;
+    $('projectorVideoPlayBtn').textContent = !loaded ? 'Play Movie'
+      : projectorVideo.paused ? 'Play Movie' : 'Pause Movie';
+    $('projectorVideoTime').textContent = `${formatProjectorTime(projectorVideo.currentTime)} / ${formatProjectorTime(duration)}`;
+    $('fullscreenMovieTime').textContent = `${formatProjectorTime(projectorVideo.currentTime)} / ${formatProjectorTime(duration)}`;
+    $('fullscreenMovieTrack').textContent = loaded
+      ? `${projectorPlaylistIndex + 1} / ${projectorPlaylist.length} · ${projectorVideoFileName}`
+      : 'No movie loaded';
+    $('fullscreenMoviePlayPause').textContent = !loaded ? '▶ Play'
+      : projectorVideo.paused ? '▶ Play' : 'Ⅱ Pause';
+    $('fullscreenMovieNext').disabled = projectorPlaylist.length < 2;
+    $('fullscreenMovieStop').disabled = !loaded;
+    $('fullscreenMovieBack10').disabled = !loaded;
+    $('fullscreenMoviePlayPause').disabled = !loaded;
+    $('fullscreenMovieForward10').disabled = !loaded;
+    $('fullscreenMovieSeek').disabled = !loaded || !duration;
+    $('fullscreenMovieVolume').value = String(Math.round(projectorVideo.volume * 100));
+    $('fullscreenMovieMute').textContent = projectorVideoMuted ? 'Unmute' : 'Mute';
+    $('fullscreenMovieMute').setAttribute('aria-pressed', projectorVideoMuted ? 'true' : 'false');
+    if (!projectorVideoSeeking) {
+      $('projectorVideoSeek').value = duration ? Math.round(projectorVideo.currentTime / duration * 1000) : 0;
+    }
+    if (!projectorFullscreenSeeking) {
+      $('fullscreenMovieSeek').value = duration ? Math.round(projectorVideo.currentTime / duration * 1000) : 0;
+    }
+    $('projectorLiveSourceBtn').classList.toggle('active', !projectorVideoSourceActive);
+    $('projectorMovieSourceBtn').classList.toggle('active', projectorVideoSourceActive && loaded);
+    $('projectorLiveSourceBtn').setAttribute('aria-pressed', projectorVideoSourceActive ? 'false' : 'true');
+    $('projectorMovieSourceBtn').setAttribute('aria-pressed', projectorVideoSourceActive && loaded ? 'true' : 'false');
+    $('projectorVideoMuteBtn').classList.toggle('active', projectorVideoMuted);
+    $('projectorVideoMuteBtn').setAttribute('aria-pressed', projectorVideoMuted ? 'true' : 'false');
+    $('projectorVideoMuteBtn').textContent = projectorVideoMuted ? 'Unmute' : 'Mute';
+  }
+
+  function startSphericalProjection() {
+    if (!projectorWarpMesh) {
+      alert(projectorWarpError
+        ? 'Invalid warp file: ' + projectorWarpError
+        : 'Missing warp file. Load a valid mirror projection warp file first.');
+      return false;
+    }
+    if (!projectorRendererReady || !projectorGLState) {
+      alert('WebGL is unavailable. Spherical projection requires a browser with WebGL enabled.');
+      return false;
+    }
+    if (!viewLayouts[centricMode].includes('topo')) {
+      centricMode = 'topo';
+      applyCentricMode();
+    }
+    activeControlView = 'topo';
+    cameraStates.topo.topoPerspective = true;
+    syncCameraControlsToMode('topo');
+    updateTopoPerspectiveUI();
+    topoFisheyeActive = false;
+    updateTopoFisheyeUI();
+    sphericalProjectionActive = true;
+    if (!mountProjectorOutputInTopocentricView()) {
+      sphericalProjectionActive = false;
+      alert('Could not find a visible Topocentric view to display the projection.');
+      return false;
+    }
+    projectorStage.setAttribute('aria-hidden', 'true');
+    updateProjectorWarpUI();
+    render();
+    return true;
   }
 
   function updateProjectorWarpUI() {
@@ -3276,6 +3593,14 @@ moonMapImage.src = moonMapBlobUrl;
     name.textContent = projectorWarpMesh ? projectorWarpFileName : 'No warp file loaded';
     name.title = projectorWarpMesh ? projectorWarpFileName : '';
     clear.disabled = !projectorWarpMesh;
+    const outsideButton = document.getElementById('projectorOutsideMirrorBtn');
+    if (outsideButton) {
+      outsideButton.classList.toggle('active', showProjectorPixelsOutsideMirror);
+      outsideButton.setAttribute('aria-pressed', showProjectorPixelsOutsideMirror ? 'true' : 'false');
+      outsideButton.textContent = showProjectorPixelsOutsideMirror
+        ? 'Pixels Outside Mirror: On'
+        : 'Pixels Outside Mirror: Off';
+    }
     const button = document.getElementById('sphericalProjectionBtn');
     if (button) {
       button.classList.toggle('active', sphericalProjectionActive);
@@ -3286,6 +3611,7 @@ moonMapImage.src = moonMapBlobUrl;
 
   function stopSphericalProjection() {
     sphericalProjectionActive = false;
+    hideFullscreenMovieHud();
     unmountProjectorOutput();
     projectorStage.setAttribute('aria-hidden', 'true');
     updateProjectorWarpUI();
@@ -4322,11 +4648,10 @@ const moonOrientation = {
       const lockTarget = bodyWorldByKind[lockTargetKind];
       const toTarget = lockTarget.map((v, i) => v - cameraTargetWorld[i]);
       if (cameraFrame) {
-        const [tx, ty, tz] = worldVectorToCameraFrame(toTarget, cameraFrame);
-        const horizontal = Math.hypot(tx, ty);
+        const [tx, ty] = worldVectorToCameraFrame(toTarget, cameraFrame);
         vs.azimuth = Math.atan2(tx, ty);
-        const desiredElevation = -Math.atan2(tz, horizontal) * 180 / Math.PI;
-        vs.elevation = Math.max(-89, Math.min(89, desiredElevation));
+        // Keep following the target horizontally, but let the user choose
+        // camera elevation independently while the lock remains active.
       } else {
         vs.azimuth = Math.atan2(toTarget[0], toTarget[1]);
       }
@@ -4456,8 +4781,7 @@ const moonOrientation = {
       const cosLat = Math.cos(latitude), sinLat = Math.sin(latitude);
       const declinations = [-earthAxialTilt, earthAxialTilt];
       ctx.save();
-      ctx.lineWidth = 1.8;
-      ctx.setLineDash([7, 4]);
+      ctx.setLineDash([]);
       declinations.forEach((declination, index) => {
         const cosDec = Math.cos(declination), sinDec = Math.sin(declination);
         const points = [];
@@ -4472,8 +4796,8 @@ const moonOrientation = {
             manPose.localEast[2] * eastPart + manPose.localNorth[2] * northPart + manPose.surfaceUp[2] * upPart
           ]);
         }
-        ctx.strokeStyle = index === 0 ? 'rgba(117,174,230,0.72)' : 'rgba(244,187,112,0.78)';
-        drawSkyPolyline(ctx, points, projectDirection, ctx.strokeStyle, 1.8);
+        ctx.strokeStyle = index === 0 ? 'rgba(103,211,220,0.86)' : 'rgba(244,187,112,0.86)';
+        drawSkyPolyline(ctx, points, projectDirection, ctx.strokeStyle, 1.15);
       });
       ctx.restore();
     }
@@ -4868,7 +5192,7 @@ const moonOrientation = {
     }
 
     const canShowEclipticPlaneGrid = showEclipticPlaneGrid &&
-      (mode !== 'topo' || !isTopoPerspective);
+      (mode !== 'topo' || !isTopoPerspective || manPose.target.kind === 'moon');
     if (canShowEclipticPlaneGrid) {
       const gridExtent = re * 1.5;
       const gridStep = re / 4;
@@ -4922,25 +5246,45 @@ const moonOrientation = {
       });
       drawOrbit(averageOrbit, 'rgba(181, 204, 236, 0.30)', 1.25);
     }
+    const moonOrbitFlatGuide = Array.from({length:180},(_,i)=> {
+      const t=TAU*i/180 + referenceFrameAngle;
+      return [earthWorld[0]+rm*Math.cos(t),earthWorld[1]+rm*Math.sin(t),0];
+    });
+    const moonOrbitDepthPaths = [];
+    const moonOrbitTickSegments = [];
     if (showMoonOrbit) {
-      drawOrbit(Array.from({length:180},(_,i)=> {
-        const t=TAU*i/180 + referenceFrameAngle;
-        return [earthWorld[0]+rm*Math.cos(t),earthWorld[1]+rm*Math.sin(t),0];
-      }), '#445c80', 1);
+      drawOrbit(moonOrbitFlatGuide, '#445c80', 1);
       drawOrbit(moonOrbit, '#b4c7e8', 1.5);
+      moonOrbitDepthPaths.push(
+        {points: moonOrbitFlatGuide, color: '#445c80', width: 1},
+        {points: moonOrbit, color: '#b4c7e8', width: 1.5}
+      );
     }
 
     const sunAngle = Math.atan2(sunWorld[1] - earthWorld[1], sunWorld[0] - earthWorld[0]);
+    // Convert the Sun's ecliptic longitude into the corresponding parameter
+    // angle on the inclined lunar orbit. The strongest tick must share this
+    // exact angle with the Molad plane, rather than using the raw ecliptic angle.
+    const sunLongitudeFromNode = sunAngle - node;
+    const moladOrbitalAngle = node + Math.atan2(
+      Math.sin(sunLongitudeFromNode),
+      Math.cos(inclination) * Math.cos(sunLongitudeFromNode)
+    );
     if (showMoonOrbit) {
       for (let i=0;i<30;i++) {
-        const t=sunAngle+TAU*i/30;
+        const t=moladOrbitalAngle+TAU*i/30;
         const strong=i%15===0, med=i%5===0;
         const delta=strong?10:med?7:4;
         const v=lunarPoint(t);
         const norm=Math.hypot(...v);
-        const p1=project(earthWorld.map((q,j)=>q+v[j]*(rm-delta)/norm));
-        const p2=project(earthWorld.map((q,j)=>q+v[j]*(rm+delta)/norm));
-        line(ctx,...p1,...p2,strong?'#dceaff':med?'#a8bbda':'#637894',strong?2.2:med?1.7:1);
+        const worldP1=earthWorld.map((q,j)=>q+v[j]*(rm-delta)/norm);
+        const worldP2=earthWorld.map((q,j)=>q+v[j]*(rm+delta)/norm);
+        const p1=project(worldP1);
+        const p2=project(worldP2);
+        const tickColor=strong?'#dceaff':med?'#a8bbda':'#637894';
+        const tickWidth=strong?2.2:med?1.7:1;
+        line(ctx,...p1,...p2,tickColor,tickWidth);
+        moonOrbitTickSegments.push({start:worldP1,end:worldP2,color:tickColor,width:tickWidth});
       }
     }
 
@@ -5111,9 +5455,14 @@ const moonOrientation = {
       }
     }
 
-    const phase = Math.atan2(Math.sin(b-sunAngle),Math.cos(b-sunAngle));
-    const isMolad = Math.abs(phase)<.035;
-    const isEclipse = isSolarEclipse || (isMolad && Math.abs(lunarPoint(sunAngle)[2]) < rm*.22);
+    const currentMoonLongitude = Math.atan2(lunar[1], lunar[0]);
+    const phase = Math.atan2(Math.sin(currentMoonLongitude - sunAngle), Math.cos(currentMoonLongitude - sunAngle));
+    const isMolad = Math.abs(phase) < .035;
+    // The Molad flash is a visual cue tied to the visible Moon, not to the
+    // underlying calculation. Keep the event/status flag even when the Moon
+    // is hidden, but suppress its flash and Molad-only eclipse highlight.
+    const moladFlashActive = showMoonObject && isMolad;
+    const isEclipse = isSolarEclipse || (moladFlashActive && Math.abs(lunarPoint(moladOrbitalAngle)[2]) < rm * .22);
     const sun=project(sunWorld), earth=project(earthWorld), moon=project(moonWorld);
     
     // Radii were calculated before projection for man camera tracking.
@@ -5167,6 +5516,129 @@ const moonOrientation = {
       const localWeight = Math.max(0, 1 - distanceFromMoon / (moonR * 2));
       return baseDepth + moonDepthCorrection * localWeight;
     };
+
+    function drawEarthSurfaceRing(screenCenter, screenRadius, worldCenter, worldRadius, normalAt, color, lineWidth = 1.4, dashed = false) {
+      const cameraToward = cameraVectorToWorld([
+        -Math.sin(azimuth) * Math.cos(elevation),
+        -Math.cos(azimuth) * Math.cos(elevation),
+        Math.sin(elevation)
+      ], cameraFrame);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(screenCenter[0], screenCenter[1], screenRadius, 0, TAU);
+      ctx.clip();
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash(dashed ? [5, 4] : []);
+      let drawing = false;
+      let activeColor = null;
+      const samples = 360;
+      for (let i = 0; i <= samples; i++) {
+        const angle = TAU * i / samples;
+        const normal = normalizeVector3(normalAt(angle));
+        if (dotVector3(normal, cameraToward) > 0.002) {
+          const point = worldCenter.map((v, j) => v + normal[j] * worldRadius);
+          const screen = project(point);
+          if (Number.isFinite(screen[0]) && Number.isFinite(screen[1])) {
+            const segmentColor = typeof color === 'function' ? color(angle, normal) : color;
+            if (!drawing || segmentColor !== activeColor) {
+              if (drawing) ctx.stroke();
+              ctx.beginPath();
+              ctx.strokeStyle = segmentColor;
+              ctx.moveTo(screen[0], screen[1]);
+              drawing = true;
+              activeColor = segmentColor;
+            } else {
+              ctx.lineTo(screen[0], screen[1]);
+            }
+          } else {
+            if (drawing) ctx.stroke();
+            drawing = false;
+            activeColor = null;
+          }
+        } else {
+          if (drawing) ctx.stroke();
+          drawing = false;
+          activeColor = null;
+        }
+      }
+      if (drawing) ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBodySurfaceGuides(screenCenter, screenRadius, obj) {
+      let bodyNorth;
+      let bodyEquatorX;
+      let bodyEquatorY;
+
+      if (obj.kind === 'earth') {
+        const cr = Math.cos(earthRotation), sr = Math.sin(earthRotation);
+        const ct = Math.cos(earthAxialTilt), st = Math.sin(earthAxialTilt);
+        const cp = Math.cos(earthPrecessionAngle), sp = Math.sin(earthPrecessionAngle);
+        const earthLocalToWorld = v => {
+          const xTilted = v[0] * cr - v[1] * sr;
+          const yTilted = v[0] * sr + v[1] * cr;
+          const yPrecessed = yTilted * ct - v[2] * st;
+          const zPrecessed = yTilted * st + v[2] * ct;
+          return [
+            xTilted * cp - yPrecessed * sp,
+            xTilted * sp + yPrecessed * cp,
+            zPrecessed
+          ];
+        };
+        bodyNorth = normalizeVector3(earthLocalToWorld([0, 0, 1]));
+        bodyEquatorX = normalizeVector3(earthLocalToWorld([1, 0, 0]));
+        bodyEquatorY = normalizeVector3(earthLocalToWorld([0, 1, 0]));
+      } else if (obj.kind === 'moon') {
+        bodyNorth = moonOrientation.north;
+      } else {
+        // The Sun's surface frame rotates about the global Z axis.
+        bodyNorth = [0, 0, 1];
+      }
+
+      // The two Earth tropics correspond to the two solstice declinations.
+      if (obj.kind === 'earth' && showTopoSolsticeArcs && !isTopoPerspective) {
+        [
+          { latitude: -earthAxialTilt, color: 'rgba(103,211,220,0.82)' },
+          { latitude: earthAxialTilt, color: 'rgba(244,187,112,0.84)' }
+        ].forEach(({ latitude, color }) => {
+          drawEarthSurfaceRing(screenCenter, screenRadius, obj.p, earthR, angle => [
+            bodyNorth[0] * Math.sin(latitude) + Math.cos(latitude) * (bodyEquatorX[0] * Math.cos(angle) + bodyEquatorY[0] * Math.sin(angle)),
+            bodyNorth[1] * Math.sin(latitude) + Math.cos(latitude) * (bodyEquatorX[1] * Math.cos(angle) + bodyEquatorY[1] * Math.sin(angle)),
+            bodyNorth[2] * Math.sin(latitude) + Math.cos(latitude) * (bodyEquatorX[2] * Math.cos(angle) + bodyEquatorY[2] * Math.sin(angle))
+          ], color, 0.95, false);
+        });
+      }
+
+      // Mark the selected man's longitude and latitude on the surface of his
+      // host body, even when the man icon itself is hidden.
+      if (showTopoEarthLocationRings && manPose.target.kind === obj.kind &&
+          !(mode === 'topo' && isTopoPerspective)) {
+        const latitude = manPose.latitude;
+        const horizontalMeridian = normalizeVector3(
+          manPose.surfaceUp.map((v, i) => v - bodyNorth[i] * Math.sin(latitude))
+        );
+        const localEast = manPose.localEast;
+        const ringColor = 'rgba(0,0,0,0.88)';
+        const ringWidth = 0.9;
+
+        // Longitude: a meridian through the poles and the selected location.
+        drawEarthSurfaceRing(screenCenter, screenRadius, obj.p, manPose.target.radius, angle => [
+          bodyNorth[0] * Math.sin(angle) + horizontalMeridian[0] * Math.cos(angle),
+          bodyNorth[1] * Math.sin(angle) + horizontalMeridian[1] * Math.cos(angle),
+          bodyNorth[2] * Math.sin(angle) + horizontalMeridian[2] * Math.cos(angle)
+        ], (angle, normal) => dotVector3(normal, horizontalMeridian) < 0
+          ? 'rgba(145,150,160,0.92)' : ringColor, ringWidth, false);
+
+        // Latitude: the parallel whose crossing with the meridian is the site.
+        drawEarthSurfaceRing(screenCenter, screenRadius, obj.p, manPose.target.radius, angle => [
+          bodyNorth[0] * Math.sin(latitude) + Math.cos(latitude) * (horizontalMeridian[0] * Math.cos(angle) + localEast[0] * Math.sin(angle)),
+          bodyNorth[1] * Math.sin(latitude) + Math.cos(latitude) * (horizontalMeridian[1] * Math.cos(angle) + localEast[1] * Math.sin(angle)),
+          bodyNorth[2] * Math.sin(latitude) + Math.cos(latitude) * (horizontalMeridian[2] * Math.cos(angle) + localEast[2] * Math.sin(angle))
+        ], ringColor, ringWidth, false);
+      }
+    }
 
     // The molad plane expands symmetrically around the original Sun-to-Earth
     // centre line.  Its perimeter consists of two long edges and two end
@@ -5299,9 +5771,9 @@ const moonOrientation = {
       ctx.restore();
     }
 
-    const rayColor = isEclipse ? '#ff9b77' : isMolad ? '#ffe77c' : '#c29d64';
-    const rayWidth = isMolad ? 3.4 : 1.4;
-    const rayGlow = isMolad ? 19 : 0;
+    const rayColor = isEclipse ? '#ff9b77' : moladFlashActive ? '#ffe77c' : '#c29d64';
+    const rayWidth = moladFlashActive ? 3.4 : 1.4;
+    const rayGlow = moladFlashActive ? 19 : 0;
     const rayObjects = [];
 
     // Add one straight perimeter segment, removing any portion that passes
@@ -5433,11 +5905,11 @@ const moonOrientation = {
       : meanOrbitPosition.map(value => -value);
     const averageBodyRadius = averageBodyKind === 'earth' ? earthR : sunR;
     const bodies = [
-      {p:sunWorld, xy:sun, kind:'sun', name:'Sun', r:perspectiveRadius(sunR, sunWorld), visible:showSunObject, opacity:+$('sunOpacity').value/100},
-      {p:earthWorld,xy:earth,kind:'earth',name:'Earth',r:perspectiveRadius(earthR, earthWorld), visible:showEarthObject, opacity:+$('earthOpacity').value/100},
-      {p:moonWorld,xy:moon,kind:'moon',name:'Moon',r:perspectiveRadius(moonR, moonWorld), visible:showMoonObject, opacity:+$('moonOpacity').value/100},
+      {p:sunWorld, xy:sun, kind:'sun', name:'Sun', r:perspectiveRadius(sunR, sunWorld), worldRadius:sunR * 1.5, visible:showSunObject, opacity:+$('sunOpacity').value/100},
+      {p:earthWorld,xy:earth,kind:'earth',name:'Earth',r:perspectiveRadius(earthR, earthWorld),worldRadius:earthR, visible:showEarthObject, opacity:+$('earthOpacity').value/100},
+      {p:moonWorld,xy:moon,kind:'moon',name:'Moon',r:perspectiveRadius(moonR, moonWorld),worldRadius:moonR, visible:showMoonObject, opacity:+$('moonOpacity').value/100},
       {p:averageBodyWorld,xy:project(averageBodyWorld),kind:averageBodyKind,name:'Average Sun/Earth',
-       r:perspectiveRadius(averageBodyRadius, averageBodyWorld),visible:showAverageSunEarth,opacity:0.48,isAverage:true}
+       r:perspectiveRadius(averageBodyRadius, averageBodyWorld),worldRadius:averageBodyRadius * (averageBodyKind === 'sun' ? 1.5 : 1),visible:showAverageSunEarth,opacity:0.48,isAverage:true}
     ];
 
     // Project the precomputed man pose. Its actual world position is shared
@@ -5518,6 +5990,10 @@ const moonOrientation = {
              obj.kind === 'moon' ? moonOrientation : null, cameraFrame,
              isTopoPerspective ? cameraTargetWorld : null);
 
+        if (!obj.isAverage && (obj.kind === 'earth' || obj.kind === manPose.target.kind)) {
+          drawBodySurfaceGuides(obj.xy, obj.r, obj);
+        }
+
         if (!obj.isAverage && obj.kind === 'earth' && solarSpotPoint && showMoonShadow) {
           ctx.save();
           ctx.beginPath();
@@ -5540,6 +6016,144 @@ const moonOrientation = {
         // eclipse markings, but before any later, nearer object is rendered.
         tintBodyBehindMoladPlane(obj);
         ctx.restore();
+      }
+    }
+
+    // The orbit is first drawn underneath the bodies. Re-draw only the parts
+    // that are in front of a visible body's near surface. This gives the orbit
+    // proper per-point depth: one arc can pass behind Earth and emerge in front
+    // of it, while another body can independently hide or reveal other parts.
+    if (showMoonOrbit) {
+      function orbitCameraPoint(point) {
+        if (isTopoPerspective) return perspectiveCameraCoordinates(point);
+        const relativeWorld = [
+          point[0] - cameraTargetWorld[0],
+          point[1] - cameraTargetWorld[1],
+          point[2] - cameraTargetWorld[2]
+        ];
+        const [rx, ry, rz] = worldVectorToCameraFrame(relativeWorld, cameraFrame);
+        const x = rx * Math.cos(azimuth) - ry * Math.sin(azimuth);
+        const yRot = rx * Math.sin(azimuth) + ry * Math.cos(azimuth);
+        return {
+          x,
+          y: yRot * Math.sin(elevation) + rz * Math.cos(elevation),
+          depth: yRot * Math.cos(elevation) - rz * Math.sin(elevation)
+        };
+      }
+
+      const orbitOccluders = bodies.filter(obj =>
+        obj.visible && obj.opacity > 0.001 && obj.worldRadius > 0 &&
+        Number.isFinite(obj.xy[0]) && Number.isFinite(obj.xy[1]) &&
+        (!isTopoPerspective || obj.kind !== manPose.target.kind)
+      );
+
+      function orbitPointNeedsFrontOverlay(point) {
+        const viewPoint = orbitCameraPoint(point);
+        const pointDistance = Math.hypot(viewPoint.x, viewPoint.y, viewPoint.depth);
+        if (isTopoPerspective && pointDistance <= 1e-8) return false;
+        let overlapsBody = false;
+
+        for (const obj of orbitOccluders) {
+          const bodyView = orbitCameraPoint(obj.p);
+          const radius = obj.worldRadius;
+
+          if (isTopoPerspective) {
+            // Perspective and fisheye pixels share camera-centred rays. A
+            // sphere hides this orbit point only when its near ray/sphere
+            // intersection is closer to the camera than the orbit point.
+            const direction = [
+              viewPoint.x / pointDistance,
+              viewPoint.y / pointDistance,
+              viewPoint.depth / pointDistance
+            ];
+            const alongRay = direction[0] * bodyView.x +
+              direction[1] * bodyView.y + direction[2] * bodyView.depth;
+            const bodyDistanceSq = bodyView.x * bodyView.x +
+              bodyView.y * bodyView.y + bodyView.depth * bodyView.depth;
+            const discriminant = alongRay * alongRay - (bodyDistanceSq - radius * radius);
+            if (discriminant < 0) continue;
+            const nearSurface = alongRay - Math.sqrt(Math.max(0, discriminant));
+            if (nearSurface <= 0) continue;
+            overlapsBody = true;
+            if (pointDistance > nearSurface + 1e-4) return false;
+          } else {
+            const dx = viewPoint.x - bodyView.x;
+            const dy = viewPoint.y - bodyView.y;
+            const radialSq = dx * dx + dy * dy;
+            if (radialSq >= radius * radius) continue;
+            overlapsBody = true;
+            const nearSurface = bodyView.depth - Math.sqrt(
+              Math.max(0, radius * radius - radialSq)
+            );
+            if (viewPoint.depth > nearSurface + 1e-4) return false;
+          }
+        }
+        return overlapsBody;
+      }
+
+      function drawVisibleFrontPiece(start, end, color, width) {
+        const startVisible = orbitPointNeedsFrontOverlay(start);
+        const endVisible = orbitPointNeedsFrontOverlay(end);
+        if (!startVisible && !endVisible) return;
+        let from = 0;
+        let to = 1;
+        if (startVisible !== endVisible) {
+          let low = 0;
+          let high = 1;
+          for (let i = 0; i < 12; i++) {
+            const middle = (low + high) * 0.5;
+            const sample = start.map((value, index) =>
+              value + (end[index] - value) * middle
+            );
+            if (orbitPointNeedsFrontOverlay(sample) === startVisible) low = middle;
+            else high = middle;
+          }
+          const boundary = (low + high) * 0.5;
+          if (startVisible) to = boundary;
+          else from = boundary;
+        }
+        const visibleStart = start.map((value, index) =>
+          value + (end[index] - value) * from
+        );
+        const visibleEnd = start.map((value, index) =>
+          value + (end[index] - value) * to
+        );
+        const screenStart = project(visibleStart);
+        const screenEnd = project(visibleEnd);
+        if (![...screenStart, ...screenEnd].every(Number.isFinite)) return;
+        ctx.moveTo(screenStart[0], screenStart[1]);
+        ctx.lineTo(screenEnd[0], screenEnd[1]);
+      }
+
+      function drawFrontOverlayPolyline(points, color, width, stepsPerEdge = 4, closed = true) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        const edgeCount = closed ? points.length : points.length - 1;
+        for (let i = 0; i < edgeCount; i++) {
+          const a = points[i];
+          const b = points[(i + 1) % points.length];
+          for (let step = 0; step < stepsPerEdge; step++) {
+            const t0 = step / stepsPerEdge;
+            const t1 = (step + 1) / stepsPerEdge;
+            const p0 = a.map((value, index) => value + (b[index] - value) * t0);
+            const p1 = a.map((value, index) => value + (b[index] - value) * t1);
+            drawVisibleFrontPiece(p0, p1, color, width);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const path of moonOrbitDepthPaths) {
+        drawFrontOverlayPolyline(path.points, path.color, path.width, 4);
+      }
+      for (const tick of moonOrbitTickSegments) {
+        drawFrontOverlayPolyline([tick.start, tick.end], tick.color, tick.width, 12, false);
       }
     }
 
@@ -5608,8 +6222,9 @@ const moonOrientation = {
 
     let flags1 = draw(canvases[0], visibleViewModes[0]);
     let flags2 = draw(canvases[1], visibleViewModes[1]);
+    if (!sphericalProjectionActive) drawProjectorVideoInRegularView();
     if (sphericalProjectionActive && projectorWarpMesh && cameraStates.topo.topoPerspective) {
-      draw(projectorSourceCanvas, 'topo');
+      if (!drawProjectorVideoFrame()) draw(projectorSourceCanvas, 'topo');
       renderProjectorOutput();
     }
 
@@ -5939,41 +6554,285 @@ const moonOrientation = {
     if (projectorGLState) projectorGLState.uploadedMesh = null;
     updateProjectorWarpUI();
   };
+  $('projectorOutsideMirrorBtn').onclick = () => {
+    showProjectorPixelsOutsideMirror = !showProjectorPixelsOutsideMirror;
+    updateProjectorWarpUI();
+    if (sphericalProjectionActive) render();
+  };
   $('sphericalProjectionBtn').onclick = () => {
-    if (sphericalProjectionActive) {
-      stopSphericalProjection();
+    if (sphericalProjectionActive) stopSphericalProjection();
+    else startSphericalProjection();
+  };
+
+  function renderProjectorPlaylistUI() {
+    const list = $('projectorPlaylistList');
+    list.replaceChildren();
+    if (!projectorPlaylist.length) {
+      const empty = document.createElement('div');
+      empty.className = 'projector-playlist-empty';
+      empty.textContent = 'No movies in playlist';
+      list.appendChild(empty);
       return;
     }
-    if (!projectorWarpMesh) {
-      alert(projectorWarpError
-        ? 'Invalid warp file: ' + projectorWarpError
-        : 'Missing warp file. Load a valid mirror projection warp file first.');
-      return;
+    projectorPlaylist.forEach((item, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'projector-playlist-item' + (index === projectorPlaylistIndex ? ' active' : '');
+      button.title = item.name;
+      button.setAttribute('aria-current', index === projectorPlaylistIndex ? 'true' : 'false');
+      const number = document.createElement('span');
+      number.className = 'projector-playlist-index';
+      number.textContent = (index === projectorPlaylistIndex ? '▶ ' : '') + (index + 1) + '.';
+      const name = document.createElement('span');
+      name.textContent = item.name;
+      button.append(number, name);
+      button.addEventListener('click', () => loadProjectorPlaylistItem(index, true));
+      list.appendChild(button);
+    });
+  }
+
+  function showFullscreenMovieHud() {
+    const regularMovieView = !sphericalProjectionActive && fullscreenMovieHud.classList.contains('regular-movie-hud');
+    if ((!sphericalProjectionActive && !regularMovieView) || !projectorVideoObjectUrl || !projectorVideoSourceActive) return;
+    fullscreenMovieHud.classList.add('visible');
+    fullscreenMovieHud.setAttribute('aria-hidden', 'false');
+    if (projectorHudHideTimer !== null) clearTimeout(projectorHudHideTimer);
+    projectorHudHideTimer = setTimeout(() => hideFullscreenMovieHud(), 3500);
+  }
+
+  function hideFullscreenMovieHud() {
+    if (projectorHudHideTimer !== null) {
+      clearTimeout(projectorHudHideTimer);
+      projectorHudHideTimer = null;
     }
-    if (!projectorRendererReady || !projectorGLState) {
-      alert('WebGL is unavailable. Spherical projection requires a browser with WebGL enabled.');
-      return;
-    }
+    fullscreenMovieHud.classList.remove('visible');
+    fullscreenMovieHud.setAttribute('aria-hidden', 'true');
+  }
+
+  function seekProjectorVideo(seconds) {
+    const duration = Number.isFinite(projectorVideo.duration) ? projectorVideo.duration : 0;
+    if (!duration) return;
+    projectorVideo.currentTime = Math.max(0, Math.min(duration, projectorVideo.currentTime + seconds));
+    showFullscreenMovieHud();
+    updateProjectorVideoUI();
+  }
+
+  function ensureTopocentricMovieView() {
+    if (sphericalProjectionActive) return;
     if (!viewLayouts[centricMode].includes('topo')) {
       centricMode = 'topo';
       applyCentricMode();
     }
     activeControlView = 'topo';
-    cameraStates.topo.topoPerspective = true;
     syncCameraControlsToMode('topo');
-    updateTopoPerspectiveUI();
-    topoFisheyeActive = false;
-    updateTopoFisheyeUI();
-    sphericalProjectionActive = true;
-    if (!mountProjectorOutputInTopocentricView()) {
-      sphericalProjectionActive = false;
-      alert('Could not find a visible Topocentric view to display the projection.');
-      return;
+  }
+
+  function setProjectorVideoPlayback(shouldPlay) {
+    if (!projectorVideoObjectUrl) return;
+    if (shouldPlay) {
+      projectorVideoSourceActive = true;
+      if (!sphericalProjectionActive) ensureTopocentricMovieView();
+      updateProjectorVideoUI();
+      render();
+      const playPromise = projectorVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(error => console.warn('Movie playback could not start:', error));
+      }
+    } else {
+      projectorVideo.pause();
     }
-    projectorStage.setAttribute('aria-hidden', 'true');
-    updateProjectorWarpUI();
+    updateProjectorVideoUI();
+  }
+
+  function loadProjectorPlaylistItem(index, autoplay = false) {
+    if (!projectorPlaylist.length) return;
+    const wasPlaying = !projectorVideo.paused;
+    const normalizedIndex = (index + projectorPlaylist.length) % projectorPlaylist.length;
+    const item = projectorPlaylist[normalizedIndex];
+    projectorVideo.pause();
+    projectorPlaylistIndex = normalizedIndex;
+    projectorVideoObjectUrl = item.url;
+    projectorVideoFileName = item.name;
+    projectorVideoSourceActive = true;
+    if (!sphericalProjectionActive) ensureTopocentricMovieView();
+    projectorVideo.src = item.url;
+    projectorVideo.loop = projectorPlaylist.length === 1;
+    projectorVideo.load();
+    updateProjectorVideoUI();
+    renderProjectorPlaylistUI();
+    render();
+    if (autoplay || wasPlaying) {
+      if (!sphericalProjectionActive) ensureTopocentricMovieView();
+      const playPromise = projectorVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(error => console.warn('Movie playback could not start:', error));
+      }
+    }
+  }
+
+  $('loadProjectorVideoBtn').onclick = () => $('projectorVideoFileInput').click();
+  $('projectorVideoFileInput').addEventListener('change', event => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    const firstNewIndex = projectorPlaylist.length;
+    files.forEach(file => {
+      projectorPlaylist.push({ name: file.name, url: URL.createObjectURL(file) });
+    });
+    if (projectorPlaylistIndex < 0) loadProjectorPlaylistItem(firstNewIndex, false);
+    else {
+      projectorVideo.loop = projectorPlaylist.length === 1;
+      renderProjectorPlaylistUI();
+      updateProjectorVideoUI();
+    }
+    event.target.value = '';
+  });
+  $('clearProjectorVideoBtn').onclick = () => {
+    projectorVideo.pause();
+    projectorVideo.removeAttribute('src');
+    projectorVideo.load();
+    projectorPlaylist.forEach(item => URL.revokeObjectURL(item.url));
+    projectorPlaylist.length = 0;
+    projectorPlaylistIndex = -1;
+    projectorVideoObjectUrl = '';
+    projectorVideoFileName = '';
+    projectorVideoSourceActive = false;
+    hideFullscreenMovieHud();
+    if (!sphericalProjectionActive) {
+      fullscreenMovieHud.classList.remove('regular-movie-hud');
+      projectorStage.appendChild(fullscreenMovieHud);
+    }
+    renderProjectorPlaylistUI();
+    updateProjectorVideoUI();
     render();
   };
+  $('projectorLiveSourceBtn').onclick = () => {
+    projectorVideo.pause();
+    projectorVideoSourceActive = false;
+    hideFullscreenMovieHud();
+    if (!sphericalProjectionActive) {
+      fullscreenMovieHud.classList.remove('regular-movie-hud');
+      projectorStage.appendChild(fullscreenMovieHud);
+    }
+    updateProjectorVideoUI();
+    render();
+  };
+  $('projectorMovieSourceBtn').onclick = () => {
+    if (!projectorVideoObjectUrl) return;
+    projectorVideoSourceActive = true;
+    if (!sphericalProjectionActive) ensureTopocentricMovieView();
+    updateProjectorVideoUI();
+    render();
+  };
+  $('projectorVideoPlayBtn').onclick = () => {
+    if (!projectorVideoObjectUrl) return;
+    setProjectorVideoPlayback(projectorVideo.paused);
+  };
+
+  $('projectorVideoSeek').addEventListener('input', () => {
+    const duration = Number.isFinite(projectorVideo.duration) ? projectorVideo.duration : 0;
+    if (duration) projectorVideo.currentTime = (+$('projectorVideoSeek').value / 1000) * duration;
+  });
+  $('projectorVideoSeek').addEventListener('pointerdown', () => { projectorVideoSeeking = true; });
+  $('projectorVideoSeek').addEventListener('pointerup', () => { projectorVideoSeeking = false; updateProjectorVideoUI(); });
+  $('projectorVideoSeek').addEventListener('change', () => { projectorVideoSeeking = false; updateProjectorVideoUI(); });
+  $('projectorVideoVolume').oninput = () => {
+    const volume = +$('projectorVideoVolume').value / 100;
+    projectorVideo.volume = volume;
+    if (volume > 0 && projectorVideoMuted) {
+      projectorVideoMuted = false;
+      projectorVideo.muted = false;
+    }
+    $('projectorVideoVolumeText').textContent = Math.round(volume * 100) + '%';
+    updateProjectorVideoUI();
+  };
+  $('projectorVideoMuteBtn').onclick = () => {
+    projectorVideoMuted = !projectorVideoMuted;
+    projectorVideo.muted = projectorVideoMuted;
+    updateProjectorVideoUI();
+  };
+
+  $('fullscreenMovieSeek').addEventListener('input', () => {
+    const duration = Number.isFinite(projectorVideo.duration) ? projectorVideo.duration : 0;
+    if (duration) projectorVideo.currentTime = (+$('fullscreenMovieSeek').value / 1000) * duration;
+    showFullscreenMovieHud();
+    updateProjectorVideoUI();
+  });
+  $('fullscreenMovieSeek').addEventListener('pointerdown', () => { projectorFullscreenSeeking = true; showFullscreenMovieHud(); });
+  $('fullscreenMovieSeek').addEventListener('pointerup', () => { projectorFullscreenSeeking = false; updateProjectorVideoUI(); });
+  $('fullscreenMovieStop').onclick = () => {
+    projectorVideo.pause();
+    if (projectorVideo.readyState > 0) projectorVideo.currentTime = 0;
+    updateProjectorVideoUI();
+    showFullscreenMovieHud();
+  };
+  $('fullscreenMovieBack10').onclick = () => seekProjectorVideo(-10);
+  $('fullscreenMovieForward10').onclick = () => seekProjectorVideo(10);
+  $('fullscreenMoviePlayPause').onclick = () => {
+    setProjectorVideoPlayback(projectorVideo.paused);
+    showFullscreenMovieHud();
+  };
+  $('fullscreenMovieNext').onclick = () => {
+    if (projectorPlaylist.length) loadProjectorPlaylistItem(projectorPlaylistIndex + 1, true);
+    showFullscreenMovieHud();
+  };
+  $('fullscreenMovieVolume').oninput = () => {
+    const volume = +$('fullscreenMovieVolume').value / 100;
+    projectorVideo.volume = volume;
+    $('projectorVideoVolume').value = String(Math.round(volume * 100));
+    $('projectorVideoVolumeText').textContent = Math.round(volume * 100) + '%';
+    if (volume > 0 && projectorVideoMuted) {
+      projectorVideoMuted = false;
+      projectorVideo.muted = false;
+    }
+    updateProjectorVideoUI();
+    showFullscreenMovieHud();
+  };
+  $('fullscreenMovieMute').onclick = () => {
+    projectorVideoMuted = !projectorVideoMuted;
+    projectorVideo.muted = projectorVideoMuted;
+    updateProjectorVideoUI();
+    showFullscreenMovieHud();
+  };
+
+  // Controls appear after a click on the video/output or on the controls.
+  // Pointer movement alone deliberately does not reveal or prolong the HUD.
+  fullscreenMovieHud.addEventListener('click', showFullscreenMovieHud);
+  projectorCanvas.addEventListener('click', showFullscreenMovieHud);
+
+  canvases.forEach(canvas => {
+    canvas.addEventListener('click', event => {
+      if (canvas !== visibleTopocentricCanvas() || sphericalProjectionActive ||
+          !projectorVideoSourceActive || !projectorVideoObjectUrl) return;
+      const rect = canvas.getBoundingClientRect();
+      const side = Math.min(rect.width, rect.height);
+      const left = (rect.width - side) * 0.5;
+      const top = (rect.height - side) * 0.5;
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (x >= left && x <= left + side && y >= top && y <= top + side) {
+        showFullscreenMovieHud();
+      }
+    });
+  });
+
+  ['loadedmetadata','loadeddata','timeupdate','durationchange','play','pause','ended','seeked'].forEach(type => {
+    projectorVideo.addEventListener(type, () => {
+      updateProjectorVideoUI();
+      if (type === 'loadeddata' || type === 'seeked') render();
+      if (type === 'play') showFullscreenMovieHud();
+      if (type === 'pause') showFullscreenMovieHud();
+      if (type === 'ended') {
+        if (projectorPlaylist.length > 1) loadProjectorPlaylistItem(projectorPlaylistIndex + 1, true);
+        else updateProjectorVideoUI();
+      }
+    });
+  });
+  window.addEventListener('beforeunload', () => {
+    projectorPlaylist.forEach(item => URL.revokeObjectURL(item.url));
+  });
+  renderProjectorPlaylistUI();
+  updateProjectorVideoUI();
+  updateMoonSpeedReadout();
   $('exitSphericalProjection').onclick = stopSphericalProjection;
   updateTopoFisheyeUI();
   window.addEventListener('resize', () => { if (sphericalProjectionActive) render(); });
@@ -6022,7 +6881,13 @@ const moonOrientation = {
     solsticeButton.classList.toggle('active', showTopoSolsticeArcs);
     solsticeButton.setAttribute('aria-pressed', showTopoSolsticeArcs ? 'true' : 'false');
     solsticeButton.textContent = 'Solstice Sun Arcs: ' + (showTopoSolsticeArcs ? 'On' : 'Off');
-    solsticeButton.title = 'Show the Sun paths at the northern and southern solstices in an Earth-based Topocentric view.';
+    solsticeButton.title = 'Show the Sun paths at the northern and southern solstices; also mark Earth tropics in orbital views.';
+
+    const locationRingsButton = $('topoEarthLocationRingsBtn');
+    locationRingsButton.classList.toggle('active', showTopoEarthLocationRings);
+    locationRingsButton.setAttribute('aria-pressed', showTopoEarthLocationRings ? 'true' : 'false');
+    locationRingsButton.textContent = 'Man-Location Surface Rings: ' + (showTopoEarthLocationRings ? 'On' : 'Off');
+    locationRingsButton.title = 'Mark the selected location on Earth, Moon, or Sun, even when the man is hidden.';
   }
 
   $('topoDayNightBtn').onclick = () => {
@@ -6037,6 +6902,11 @@ const moonOrientation = {
   };
   $('topoSolsticeArcsBtn').onclick = () => {
     showTopoSolsticeArcs = !showTopoSolsticeArcs;
+    updateTopoGroundOptionsUI();
+    render();
+  };
+  $('topoEarthLocationRingsBtn').onclick = () => {
+    showTopoEarthLocationRings = !showTopoEarthLocationRings;
     updateTopoGroundOptionsUI();
     render();
   };
@@ -6103,6 +6973,10 @@ const moonOrientation = {
     showEclipticPlaneGrid = false;
     showTopoAzimuthGrid = false;
     showOtherAzimuthGrid = false;
+    showTopoGroundDayNight = false;
+    showTopoCardinalLabels = false;
+    showTopoSolsticeArcs = false;
+    showTopoEarthLocationRings = false;
     showMoladPlane = false;
     showEarthPoles = false;
     showMoonShadowCone = false;
@@ -6124,6 +6998,7 @@ const moonOrientation = {
     [L,R].forEach(view => view.classList.remove('grainy-active'));
     updateViewTableUI();
     updateStarsUI();
+    updateTopoGroundOptionsUI();
     render();
   };
 
@@ -6264,6 +7139,7 @@ const moonOrientation = {
 
     daysPerYear = nextDays;
     moonPeriod = 1 / (1 / synodic + 1 / daysPerYear);
+    updateMoonSpeedReadout();
 
     const nextAxialPeriod = Number($('axialPrecessionPeriod').value);
     if (Number.isFinite(nextAxialPeriod) && nextAxialPeriod > 0) {
@@ -6357,16 +7233,29 @@ const moonOrientation = {
   updateOrbitalToggleUI();
 
 
+  function moonSiderealBaseRate() { return 360 / moonPeriod; }
+  function updateMoonSpeedReadout() {
+    const rate = moonSiderealBaseRate() * moonOrbitSpeedMultiplier;
+    $('moonSpeedSidereal').value = rate.toFixed(3);
+    $('moonSpeedSidereal').max = (moonSiderealBaseRate() * 2).toFixed(3);
+  }
   function updateMoonSpeed() {
     const next=+$('moonSpeed').value;
     // First advance to the exact current simulation day using the OLD rate.
     // The new rate is then used only for elapsed simulation time after this point.
     advanceMoonOrbitPhase();
     moonOrbitSpeedMultiplier=next;
-    $('moonSpeedText').textContent=next.toFixed(2)+'×';
+    updateMoonSpeedReadout();
     render();
   }
   $('moonSpeed').oninput = updateMoonSpeed;
+  $('moonSpeedSidereal').addEventListener('change', () => {
+    const entered = Number($('moonSpeedSidereal').value);
+    if (!Number.isFinite(entered) || entered < 0) { updateMoonSpeedReadout(); return; }
+    const multiplier = Math.max(0, Math.min(2, entered / moonSiderealBaseRate()));
+    $('moonSpeed').value = String(multiplier);
+    updateMoonSpeed();
+  });
 
   function update3DControls() {
     const activeCamera = cameraStateForMode(activeControlView);
@@ -6455,7 +7344,7 @@ const moonOrientation = {
         const fisheyeCamera = mode === 'topo' && (topoFisheyeActive || sphericalProjectionActive);
         const dragSign = fisheyeCamera ? -1 : 1;
         if (!cameraLocked) vs.azimuth += dragSign * dx * 0.008;
-        if (!cameraLocked) vs.elevation = Math.round(Math.max(-90, Math.min(90, vs.elevation + dragSign * dy * 0.5)));
+        vs.elevation = Math.round(Math.max(-90, Math.min(90, vs.elevation + dragSign * dy * 0.5)));
         syncLinkedCameraRotation(mode);
         if (activeControlView === mode) {
           $('cameraAngle').value = vs.elevation;
@@ -6506,7 +7395,7 @@ const moonOrientation = {
       } else {
         const cameraLocked = !!cameraLockTargetForMode('topo');
         if (!cameraLocked) vs.azimuth += dx * 0.008;
-        if (!cameraLocked) vs.elevation = Math.round(Math.max(-90, Math.min(90, vs.elevation + dy * 0.5)));
+        vs.elevation = Math.round(Math.max(-90, Math.min(90, vs.elevation + dy * 0.5)));
       }
       render();
     });
@@ -6623,9 +7512,18 @@ const moonOrientation = {
 
     const trainCamera = cameraStateForMode(activeControlView);
     const elevation=trainCamera.elevation*Math.PI/180;
-    const tilt=+$('orbitTilt').value*Math.PI/180;
-    const node=.65-currentMoonNodePhase();
-    const b=Math.PI+moonOrbitPhase;
+    const tilt=moonOrbitTiltEnabled?+$('orbitTilt').value*Math.PI/180:0;
+    const nodeRaw=.65-currentMoonNodePhase()+referenceFrameAngle;
+    const node=((nodeRaw%TAU)+TAU)%TAU;
+    const moonPlaneAngle=Math.PI+moonOrbitPhase-node;
+    const b=node+Math.atan2(Math.cos(tilt)*Math.sin(moonPlaneAngle),Math.cos(moonPlaneAngle));
+    const trainEarthAngle=currentEarthRevolutionPhase()+referenceFrameAngle;
+    const trainOffsetRatio=orbitCenterOffsetEnabled?orbitCenterOffsetRatio:0;
+    const trainOffsetAngle=currentOrbitOffsetRotationAngle()+referenceFrameAngle;
+    const trainEarthX=Math.cos(trainEarthAngle)+trainOffsetRatio*Math.cos(trainOffsetAngle);
+    const trainEarthY=Math.sin(trainEarthAngle)+trainOffsetRatio*Math.sin(trainOffsetAngle);
+    const sunLongitude=Math.atan2(-trainEarthY,-trainEarthX);
+    const moladTickLongitude=sunLongitude;
     const r=Math.min(w*.28,h*.31,120), bottleR=r*.88;
     const bottleH=r*1.75;
     const cx=w/2,cy=h*.53;
@@ -6642,7 +7540,9 @@ const moonOrientation = {
       return rad*Math.sin(th)*Math.cos(elevation)-z*Math.sin(elevation);
     }
     function stroke(points,color,width=1,dash=[]){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);}
-    function trackZ(t){return r*Math.tan(tilt)*Math.sin(t-node);}
+    function planeAngleAtLongitude(t){return Math.atan2(Math.sin(t-node),Math.cos(tilt)*Math.cos(t-node));}
+    function trackRadius(t){const u=planeAngleAtLongitude(t);return r*Math.hypot(Math.cos(u),Math.cos(tilt)*Math.sin(u));}
+    function trackZ(t){const u=planeAngleAtLongitude(t);return r*Math.sin(tilt)*Math.sin(u);}
 
     const top=[],bottom=[];
     for(let i=0;i<=120;i++){let t=TAU*i/120;top.push(pt(t,bottleH/2,bottleR));bottom.push(pt(t,-bottleH/2,bottleR));}
@@ -6678,22 +7578,22 @@ const moonOrientation = {
 
     const seam=node;
     stroke([pt(seam,bottleH/2,bottleR),pt(seam,-bottleH/2,bottleR)],'#ffe39b',3);
-    stroke([pt(seam+.32,bottleH/2,bottleR),pt(seam+.32,-bottleH/2,bottleR)],'#e9fbff66',1.3);
+    stroke([pt(moladTickLongitude,bottleH/2,bottleR),pt(moladTickLongitude,-bottleH/2,bottleR)],'#e9fbff66',1.8);
     ctx.restore();
 
     const segments=[];
     const N=160;
     for(let i=0;i<N;i++){
       const t=TAU*i/N,t2=TAU*(i+1)/N,mid=(t+t2)/2;
-      segments.push({depth:depth(mid,trackZ(mid)),draw:()=>{
-        for(const rr of [r-5,r+5])stroke([pt(t,trackZ(t),rr),pt(t2,trackZ(t2),rr)],'#d4dce9',2.2);
+      segments.push({depth:depth(mid,trackZ(mid),trackRadius(mid)),draw:()=>{
+        for(const offset of [-5,5])stroke([pt(t,trackZ(t),Math.max(0.5,trackRadius(t)+offset)),pt(t2,trackZ(t2),Math.max(0.5,trackRadius(t2)+offset))],'#d4dce9',2.2);
         const local0=t-node, local1=t2-node;
         const sleeperCount=40;
         const first=Math.ceil(local0/TAU*sleeperCount);
         const lastTie=Math.floor(local1/TAU*sleeperCount);
         for(let k=first;k<=lastTie;k++){
           const tieAngle=node+TAU*k/sleeperCount;
-          stroke([pt(tieAngle,trackZ(tieAngle),r-10),pt(tieAngle,trackZ(tieAngle),r+10)],'#bb9564',3);
+          stroke([pt(tieAngle,trackZ(tieAngle),Math.max(0.5,trackRadius(tieAngle)-10)),pt(tieAngle,trackZ(tieAngle),trackRadius(tieAngle)+10)],'#bb9564',3);
         }
       }});
     }
@@ -6701,8 +7601,8 @@ const moonOrientation = {
     const carGap=.20;
     for(let j=2;j>=0;j--){
       const t=b-j*carGap,z=trackZ(t);
-      segments.push({depth:depth(t,z)+j*.00001,draw:()=>{
-        const center=pt(t,z+8),front=pt(t+.075,trackZ(t+.075)+8),back=pt(t-.075,trackZ(t-.075)+8);
+      segments.push({depth:depth(t,z,trackRadius(t))+j*.00001,draw:()=>{
+        const center=pt(t,z+8,trackRadius(t)),front=pt(t+.075,trackZ(t+.075)+8,trackRadius(t+.075)),back=pt(t-.075,trackZ(t-.075)+8,trackRadius(t-.075));
         const ang=Math.atan2(front[1]-back[1],front[0]-back[0]);
         ctx.save();ctx.translate(...center);ctx.rotate(ang);
         ctx.fillStyle=j===0?'#e85b48':j===1?'#e0b553':'#6eb8db';
@@ -6827,8 +7727,9 @@ const moonOrientation = {
   }
   $('leftFullscreenBtn').onclick = () => toggleViewFullscreen('leftWrapper');
   $('rightFullscreenBtn').onclick = () => toggleViewFullscreen('rightWrapper');
-  document.addEventListener('fullscreenchange', () => {
+    document.addEventListener('fullscreenchange', () => {
     updateFullscreenButtons();
+    if (!document.fullscreenElement) hideFullscreenMovieHud();
     render();
   });
   updateFullscreenButtons();
