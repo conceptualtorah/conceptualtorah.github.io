@@ -1,11 +1,11 @@
-<!-- Abraham's Wheel 37: per-track SF2 SoundFont loading -->
+<!-- Abraham's Music Wheel: live chord labels and scale display mode -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Abraham's Music Wheel</title>
-  <!-- version 37 -->
+  <!-- version 38 -->
   <style>
     * {
       box-sizing: border-box;
@@ -1490,6 +1490,9 @@
       if (activeWheel === wheels.bottom && typeof handleBottomWheelLiveDrag === "function") {
         handleBottomWheelLiveDrag(activeWheel.angle);
       }
+      // Keep the chord name and highlights synchronized throughout the drag,
+      // rather than waiting for the pointer to be released.
+      updateIndicatedChord();
     }
 
     function clearWheelPointerGesture() {
@@ -2468,7 +2471,11 @@
     ['tempoInput','measuresInput','meterNumeratorInput','meterDenominatorSelect','gridSelect','metronomeToggle','instrumentSelect','scaleModeSelect','scaleSystemSelect','noteLengthSelect'].forEach(id=>{
       $(id).addEventListener('change',()=>{
         updateSettingsFromControls();
-        if (id==='scaleModeSelect') { renderScaleLane(); updatePlayerWheelReadout(); }
+        if (id==='scaleModeSelect') {
+          renderScaleLane();
+          updateIndicatedChord();
+          updatePlayerWheelReadout();
+        }
       });
     });
 
@@ -4312,8 +4319,6 @@
       const majorAlignedOffset = scale.mode === 'minor' ? mod12(scale.root + transposeSemitones + 3) : mod12(scale.root + transposeSemitones);
       const target=wheels.bottom.angle+majorAlignedOffset*30;
       animateWheelTo(wheels.middle,target);
-      const modeSelect=$('scaleModeSelect');if(modeSelect)modeSelect.value=scale.mode;
-      song.scaleMode=scale.mode;
       updatePlayerWheelReadout();
     }
     function ensurePlaybackLayers() {
