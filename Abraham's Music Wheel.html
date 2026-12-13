@@ -1,11 +1,11 @@
-<!-- Abraham's Music Wheel: lock inactive tracks against note editing -->
+<!-- Abraham's Music Wheel -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Abraham's Music Wheel</title>
-  <!-- version 43 -->
+  <!-- version 52 -->
   <style>
     * {
       box-sizing: border-box;
@@ -708,7 +708,32 @@
     .track-visibility-toggle { min-width:25px; width:25px; display:inline-flex; align-items:center; justify-content:center; }
     .track-visibility-toggle svg { width:13px; height:13px; display:block; }
     .track-color-button { width:19px; min-width:19px; height:20px; padding:0 !important; border:2px solid #cbd5e1 !important; border-radius:4px !important; }
-    .track-color-input { position:fixed; left:-100px; top:-100px; width:1px; height:1px; padding:0 !important; border:0 !important; opacity:0; pointer-events:none; z-index:9999; display:block !important; }
+    .track-color-picker {
+      position:fixed; z-index:100000; width:252px; padding:13px; border:1px solid rgba(148,163,184,.32);
+      border-radius:15px; background:rgba(20,29,44,.97); color:#e2e8f0;
+      box-shadow:0 18px 48px rgba(0,0,0,.48), 0 3px 10px rgba(0,0,0,.24);
+      backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+      font:12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      animation:trackPickerIn .13s ease-out;
+    }
+    @keyframes trackPickerIn { from { opacity:0; transform:translateY(4px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+    .track-color-picker-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; color:#cbd5e1; font-weight:650; letter-spacing:.02em; }
+    .track-color-picker-close { width:23px; height:23px; border:0; border-radius:7px; background:#263449; color:#cbd5e1; cursor:pointer; font-size:16px; line-height:20px; }
+    .track-color-picker-close:hover { background:#3b4b63; color:#fff; }
+    .track-color-sv { position:relative; height:132px; overflow:hidden; border-radius:9px; cursor:crosshair; touch-action:none; box-shadow:inset 0 0 0 1px rgba(255,255,255,.13); }
+    .track-color-sv::before { content:""; position:absolute; inset:0; background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent); }
+    .track-color-sv-cursor { position:absolute; width:13px; height:13px; border:2px solid white; border-radius:50%; box-shadow:0 1px 4px #000; transform:translate(-50%,-50%); pointer-events:none; }
+    .track-color-picker-label { display:block; margin:10px 0 5px; color:#94a3b8; font-size:10px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; }
+    .track-color-hue { width:100%; height:12px; margin:0; border:0; border-radius:999px; appearance:none; -webkit-appearance:none; cursor:pointer; background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); }
+    .track-color-hue::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:15px; height:15px; border:2px solid #fff; border-radius:50%; background:transparent; box-shadow:0 1px 4px #000; }
+    .track-color-hue::-moz-range-thumb { width:11px; height:11px; border:2px solid #fff; border-radius:50%; background:transparent; box-shadow:0 1px 4px #000; }
+    .track-color-picker-bottom { display:flex; align-items:center; gap:8px; margin-top:11px; }
+    .track-color-preview { width:29px; height:29px; flex:0 0 29px; border:2px solid rgba(255,255,255,.75); border-radius:9px; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+    .track-color-hex { width:100%; min-width:0; height:29px; padding:0 9px !important; border:1px solid #46566f !important; border-radius:8px !important; outline:none; background:#111b2a !important; color:#e2e8f0 !important; font:12px ui-monospace,SFMono-Regular,Consolas,monospace !important; text-transform:uppercase; }
+    .track-color-hex:focus { border-color:#60a5fa !important; box-shadow:0 0 0 2px rgba(59,130,246,.18); }
+    .track-color-swatches { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin-top:11px; }
+    .track-color-swatch { width:100%; aspect-ratio:1; min-width:0; padding:0; border:1px solid rgba(255,255,255,.25); border-radius:6px; background:var(--swatch); cursor:pointer; transition:transform .12s,border-color .12s; }
+    .track-color-swatch:hover { transform:scale(1.14); border-color:#fff; }
     .lane-clear-button { width:15px; min-width:15px; height:17px; padding:0 !important; margin-right:2px; font-size:12px !important; line-height:14px; color:#fca5a5 !important; background:transparent !important; border:0 !important; cursor:pointer; }
     .lane-clear-button:hover { background:#35465f !important; }
     .toolbar-icon-toggle { min-width:25px; width:25px; height:23px; padding:1px !important; display:inline-flex; align-items:center; justify-content:center; }
@@ -895,7 +920,7 @@
         </div>
         <div class="toolbar-row secondary-row">
           <label class="legacy-track-control">Track <select id="trackSelect"></select></label>
-          <label class="legacy-track-control">Sound <select id="instrumentSelect"><option value="piano">Piano</option><option value="guitar">Guitar</option><option value="bass">Bass</option><option value="synthBass">Synth Bass</option><option value="synth">Synth</option><option value="strings">Strings</option></select></label>
+          <label class="legacy-track-control">Sound <select id="instrumentSelect"><option value="piano">Piano</option><option value="guitar">Guitar</option><option value="bass">Bass</option><option value="synthBass">Organ</option><option value="synth">Synth</option><option value="strings">Strings</option></select></label>
           <label class="legacy-track-control">Octave <select id="voiceSelect"><option value="2">+2</option><option value="1">+1</option><option value="0" selected>0</option><option value="-1">−1</option><option value="-2">−2</option></select></label>
           <button id="addWheelChordButton" type="button">+ Add Wheel Chord</button>
           <button id="addWheelScaleButton" type="button">+ Add Wheel Scale</button>
@@ -1355,7 +1380,9 @@
         const parsed = timelineChordOverride.parsed;
         const transposeForNames = Math.round(effectiveTranspose());
         const effectiveRoot = mod12(parsed.root + transposeForNames);
-        const activeScaleBeat = $('followTimeCursorToggle')?.checked ? playheadBeat : inputCursorBeat;
+        // In timeline mode, scale spelling always uses the red playhead,
+        // independent of whether chord/wheel following is set to the cyan cursor.
+        const activeScaleBeat = isPlayerOpen() ? playheadBeat : inputCursorBeat;
         const activeScale = activeScaleAt(activeScaleBeat);
         const scaleRoot = activeScale ? mod12(activeScale.root + transposeForNames) : effectiveRoot;
         const sig = signatureForScale(scaleRoot, activeScale?.mode || 'major').sig;
@@ -1367,6 +1394,10 @@
         subtitleEl.style.display = 'block';
         const isMinorTimelineChord = intervals.includes(3) && !intervals.includes(4);
         const timelineChordColor = isMinorTimelineChord ? "#2563eb" : "#dc2626";
+
+        const chordTrack = song.tracks.find(track => track.type === 'chords');
+        if (chordTrack && chordTrack.visible !== false) {
+
         intervals.forEach((interval) => {
           const middleIndex = getMiddleWindowIndex(interval);
           const localAngle = middleIndex * 30;
@@ -1380,6 +1411,7 @@
           glowCircle.setAttribute("stroke-width", "5"); glowCircle.setAttribute("filter", "url(#preciseGlowFilter)");
           glowCircle.setAttribute("opacity", "0.95"); glowContainer.appendChild(glowCircle);
         });
+        }
         return;
       }
 
@@ -1760,11 +1792,15 @@
     };
     // Add a saved song by pasting its complete one-line JSON object as a new array entry.
     const SAMPLE_SONG_PROJECTS = [
-      {"format":"AbrahamsMusicWheelSong","version":3,"encoding":"compact-v1","title":"D'veikus - Shema Koleinu","inputCursorBeat":120,"playheadBeat":0,"pianoScrollTop":1120,"zoom":{"horizontal":52,"vertical":20},"followTimeCursor":true,"selectedTrackId":"melody","wheelAngles":{"bottom":0,"middle":0,"upper":630},"settings":{"bpm":120,"meterNumerator":4,"meterDenominator":4,"beatsPerBar":4,"measures":32,"grid":0.5,"noteLength":"measure","snap":true,"metronome":true,"instrument":"piano","scaleMode":"major","scaleSystem":"traditional","repeat":false,"transposeSemitones":0},"tracks":[{"id":"chords","name":"Chords","type":"chords","octave":0,"color":"#60a5fa","visible":false,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"customSoundfontId":"","customSoundfontName":"","fallbackSound":"piano","notes":[]},{"id":"melody","name":"Melody","type":"melody","octave":0,"color":"#f472b6","visible":true,"muted":false,"solo":false,"pan":0,"sound":"piano","customSoundfontName":"","fallbackSound":"piano","volume":1,"customSoundfontId":"","notes":[[0,64,2],[2,65,2],[4,64,2],[6,60,2],[8,62,2],[10,64,2],[12,62,3],[15,57,1],[16,62,2],[18,64,2],[20,62,2],[22,57,2],[24,60,2],[26,62,2],[28,60,3],[32,64,2],[34,65,2],[36,67,2],[38,65,1],[39,64,1],[40,62,2],[42,64,1.5],[43.5,65,0.5],[44,62,3],[48,65,2],[50,64,2],[52,62,2],[54,59,2],[56,64,2],[58,62,2],[60,60,0.5],[60.5,62,0.5],[61,60,1],[62,59,2],[64,69,2],[66,71,2],[68,72,2],[70,64,2],[72,67,2],[74,69,0.5],[74.5,71,0.5],[75,69,1],[76,67,3],[80,71,2],[82,72,2],[84,74,2],[86,72,1],[87,71,1],[88,69,2],[90,74,2],[92,72,3],[96,69,2],[98,71,2],[100,72,2],[102,64,2],[104,67,2],[106,69,0.5],[106.5,71,0.5],[107,69,1],[108,67,3],[112,74,2],[114,67,2],[116,72,2],[118,71,0.5],[118.5,72,0.5],[120,69,4],[119,71,1]]}],"chords":[[0,8,"Am"],[8,8,"Dm"],[16,8,"Dm"],[24,8,"Am"],[32,8,"Am"],[40,8,"Dm"],[48,8,"Dm"],[56,8,"E"],[64,8,"Am"],[72,8,"G"],[80,8,"G"],[88,2,"F"],[90,2,"G"],[92,4,"Am"],[96,8,"Am"],[104,8,"G"],[112,4,"G"],[116,2,"F"],[118,2,"G"],[120,8,"Am"]],"scales":[[0,0,"major","traditional"],[56,0,"major","melodic"],[64,0,"major","traditional"],[96,0,"major","traditional"]],"soundfonts":{}},
+
+      {"format":"AbrahamsMusicWheelSong","version":3,"encoding":"compact-v1","title":"D'veikus - Shema Koleinu","inputCursorBeat":120,"playheadBeat":0,"followTimeCursor":true,"selectedTrackId":"melody","wheelAngles":{"bottom":0,"middle":0,"upper":630},"settings":{"bpm":120,"meterNumerator":4,"meterDenominator":4,"beatsPerBar":4,"measures":32,"grid":0.5,"noteLength":4,"snap":true,"metronome":true,"instrument":"strings","scaleMode":"major","scaleSystem":"diatonic","repeat":false,"transposeSemitones":0},"tracks":[{"id":"chords","name":"Chords","type":"chords","octave":0,"color":"#60a5fa","visible":false,"muted":false,"solo":false,"pan":0,"sound":"piano","notes":[]},{"id":"melody","name":"Melody","type":"melody","octave":0,"color":"#f472b6","visible":true,"muted":false,"solo":false,"pan":0,"sound":"piano","customSoundfontName":"","fallbackSound":"strings","notes":[[0,64,2],[2,65,2],[4,64,2],[6,60,2],[8,62,2],[10,64,2],[12,62,3],[15,57,1],[16,62,2],[18,64,2],[20,62,2],[22,57,2],[24,60,2],[26,62,2],[28,60,3],[32,64,2],[34,65,2],[36,67,2],[38,65,1],[39,64,1],[40,62,2],[42,64,1.5],[43.5,65,0.5],[44,62,3],[48,65,2],[50,64,2],[52,62,2],[54,59,2],[56,64,2],[58,62,2],[60,60,0.5],[60.5,62,0.5],[61,60,1],[62,59,2],[64,69,2],[66,71,2],[68,72,2],[70,64,2],[72,67,2],[74,69,0.5],[74.5,71,0.5],[75,69,1],[76,67,3],[80,71,2],[82,72,2],[84,74,2],[86,72,1],[87,71,1],[88,69,2],[90,74,2],[92,72,3],[96,69,2],[98,71,2],[100,72,2],[102,64,2],[104,67,2],[106,69,0.5],[106.5,71,0.5],[107,69,1],[108,67,3],[112,74,2],[114,67,2],[116,72,2],[118,71,0.5],[118.5,72,0.5],[120,69,4],[119,71,1]]},{"id":"harmony1","name":"Harmony 1","type":"harmony","octave":1,"color":"#4ade80","visible":true,"muted":false,"solo":false,"pan":0,"sound":"piano","customSoundfontName":"","notes":[]}],"chords":[[0,8,"Am"],[8,8,"Dm"],[16,8,"Dm"],[24,8,"Am"],[32,8,"Am"],[40,8,"Dm"],[48,8,"Dm"],[56,8,"E"],[64,8,"Am"],[72,8,"G"],[80,8,"G"],[88,2,"F"],[90,2,"G"],[92,4,"Am"],[96,8,"Am"],[104,8,"G"],[112,4,"G"],[116,2,"F"],[118,2,"G"],[120,8,"Am"]],"scales":[[0,0,"major","diatonic"],[56,0,"major","melodic"],[64,0,"major","diatonic"],[96,0,"major","diatonic"]],"soundfonts":{}},
 
       {"format":"AbrahamsMusicWheelSong","version":3,"encoding":"compact-v1","title":"Shalom Aleichem","inputCursorBeat":0,"playheadBeat":0,"pianoScrollTop":1172,"zoom":{"horizontal":52,"vertical":20},"followTimeCursor":true,"selectedTrackId":"melody","wheelAngles":{"bottom":0,"middle":0,"upper":0},"settings":{"bpm":100,"meterNumerator":4,"meterDenominator":4,"beatsPerBar":4,"measures":16,"grid":0.5,"noteLength":1,"snap":true,"metronome":true,"instrument":"piano","scaleMode":"minor","scaleSystem":"harmonic","repeat":true,"transposeSemitones":0},"tracks":[{"id":"chords","name":"Chords","type":"chords","octave":0,"color":"#60a5fa","visible":false,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"notes":[]},{"id":"melody","name":"Melody","type":"melody","octave":0,"color":"#f472b6","visible":true,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"notes":[[0,52,1],[1.5,59,0.5],[2,57,1],[3,57,1],[4,56,0.5],[5,59,0.5],[6,56,0.5],[1,60,0.5],[4.5,57,0.5],[5.5,57,0.5],[6.5,53,0.5],[7,52,1],[8,56,0.5],[9,56,1],[10,57,0.5],[10.5,56,0.5],[11,57,0.5],[11.5,60,0.5],[12,59,3],[8.5,56,0.5],[16,52,1],[17.5,59,0.5],[18,57,1],[19,57,1],[20,56,0.5],[21,59,0.5],[22,56,0.5],[17,60,0.5],[20.5,57,0.5],[21.5,57,0.5],[22.5,53,0.5],[23,52,0.5],[26,56,1],[27,53,0.25],[28,52,3],[23.5,52,0.5],[24,50,1],[25,57,1],[27.25,56,0.25],[27.5,53,0.5],[32,60,1],[33,64,0.5],[33.5,64,0.5],[34,64,1],[35,64,1],[36,62,0.5],[36.5,60,0.5],[37,59,0.5],[37.5,60,0.5],[38,62,0.5],[38.5,64,0.5],[39,62,1],[40,60,0.5],[40.5,59,0.5],[41,57,0.5],[41.5,59,0.5],[42,60,0.5],[42.5,64,0.5],[43,62,0.5],[43.5,60,0.5],[44,59,3],[48,59,0.5],[48.5,60,0.5],[49,62,1],[50,62,1],[51,62,1],[52,62,0.5],[52.5,65,0.5],[53,64,0.5],[53.5,62,0.5],[54,60,0.5],[54.5,59,0.5],[55,57,0.5],[55.5,52,0.5],[56,60,1],[57,59,0.5],[57.5,57,0.5],[58,59,1],[59,57,0.5],[59.5,56,0.5],[60,57,3]]}],"chords":[],"scales":[[0,0,"major","harmonic"]],"soundfonts":{}},
 
-      {"format":"AbrahamsMusicWheelSong","version":3,"encoding":"compact-v1","title":"Kol Mikadesh","inputCursorBeat":194.5,"playheadBeat":0,"followTimeCursor":false,"selectedTrackId":"melody","wheelAngles":{"bottom":0,"middle":360,"upper":-450},"settings":{"bpm":140,"meterNumerator":3,"meterDenominator":4,"beatsPerBar":3,"measures":76,"grid":0.5,"noteLength":1,"snap":true,"metronome":true,"instrument":"piano","scaleMode":"minor","scaleSystem":"traditional","repeat":true,"transposeSemitones":0},"tracks":[{"id":"chords","name":"Chords","type":"chords","octave":0,"color":"#60a5fa","visible":false,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"customSoundfontId":"","customSoundfontName":"","notes":[]},{"id":"melody","name":"Melody","type":"melody","octave":0,"color":"#f472b6","visible":true,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"customSoundfontId":"","customSoundfontName":"","notes":[[0,57,1],[1,60,1],[2,59,1],[3,57,1],[4,52,1],[5,57,1],[6,60,5],[12,57,1],[13,64,1],[14,62,1],[15,60,1],[16,57,1],[17,60,1],[18,64,5],[24,64,2],[26,60,1],[27,62,1.5],[28.5,64,0.5],[29,65,0.5],[29.5,64,0.5],[30,62,5],[36,62,2],[38,57,1],[39,60,2],[41,62,1],[42,64,0.75],[42.75,65,0.25],[43,64,1],[44,62,1],[45,60,1],[46,59,1],[47,57,1],[48,60,1],[49,60,1],[50,60,1],[51,55,1],[52,57,1],[53,58,1],[54,57,5],[60,60,2],[62,62,0.5],[62.5,64,0.5],[63,62,2],[65,60,0.5],[66,60,1],[67,67,1],[68,64,1],[69,62,2],[71,60,0.5],[72,60,1],[73,62,1],[74,64,1],[75,65,0.5],[75.5,65,0.5],[76,64,1],[77,62,1],[78,60,5],[84,60,2],[86,65,1],[87,65,2],[89,64,0.5],[89.5,65,0.5],[90,64,2],[92,62,0.5],[92.5,64,0.5],[93,62,2],[95,60,1],[96,62,1],[97,62,1],[98,60,1],[99,65,1],[100,65,1],[101,64,1],[102,62,1],[103,57,1],[104,62,1],[105,65,1],[106,64,1],[107,62,1],[108,62,1],[109,64,1],[110,65,1],[111,64,1],[112,62,1],[113,64,1],[114,62,1],[115,57,1],[116,62,1],[117,60,1],[118,59,1],[119,57,1],[120,64,1],[121,64,1],[122,64,1],[123,65,1],[124,64,1],[125,62,1],[126,69,3],[129,64,1],[130,66,1],[131,68,1],[132,69,2],[134,69,1],[135,69,2],[137,69,1],[138,69,1],[139,67,1],[140,64,1],[141,69,3],[144,69,1],[145,67,1],[146,64,1],[147,69,1],[148,67,1],[149,65,1],[150,64,1.5],[151.5,65,0.5],[152,67,0.5],[152.5,65,0.5],[153,64,2],[156,69,1],[157,71,1],[158,72,1],[159,69,1],[160,71,1],[161,72,1],[162,69,1],[163,67,1],[164,64,1],[165,69,2],[167,67,1],[168,71,1],[169,71,1],[170,69,1],[171,67,1],[172,69,1],[173,65,1],[174,64,1.5],[175.5,65,0.5],[176,67,0.5],[176.5,65,0.5],[177,64,3],[180,67,2],[182,69,1],[183,67,2],[185,64,0.5],[185.5,62,0.5],[186,60,2],[188,62,1],[189,64,2],[191,69,1],[192,67,2],[194,65,1],[195,64,1],[196,65,1],[197,64,1],[198,62,1],[199,57,1],[200,62,1],[201,65,1],[202,64,1],[203,62,1],[204,62,1],[205,64,1],[206,65,1],[207,64,1],[208,62,1],[209,64,1],[210,62,1],[211,57,1],[212,62,1],[213,60,1],[214,59,1],[215,57,1],[216,64,1],[217,64,1],[218,64,1],[219,65,1],[220,64,1],[221,62,1],[222,57,4.5]]}],"chords":[],"scales":[[0,9,"minor","traditional"],[51,7,"minor","traditional"],[60,9,"minor","traditional"],[129,9,"minor","melodic"],[132,9,"minor","traditional"]],"soundfonts":{}}
+      {"format":"AbrahamsMusicWheelSong","version":3,"encoding":"compact-v1","title":"Kol Mikadesh","inputCursorBeat":54,"playheadBeat":0,"pianoScrollTop":1241,"zoom":{"horizontal":52,"vertical":20},"followTimeCursor":true,"selectedTrackId":"melody","wheelAngles":{"bottom":0,"middle":360,"upper":-450},"settings":{"bpm":140,"meterNumerator":3,"meterDenominator":4,"beatsPerBar":3,"measures":84,"grid":0.5,"noteLength":1,"snap":true,"metronome":true,"instrument":"piano","scaleMode":"minor","scaleSystem":"diatonic","repeat":true,"transposeSemitones":0},"tracks":[{"id":"chords","name":"Chords","type":"chords","octave":0,"color":"#60a5fa","visible":false,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"customSoundfontId":"","customSoundfontName":"","notes":[]},{"id":"melody","name":"Melody","type":"melody","octave":0,"color":"#f472b6","visible":true,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"customSoundfontId":"","customSoundfontName":"","notes":[[0,57,1],[1,60,1],[2,59,1],[3,57,1],[4,52,1],[5,57,1],[6,60,5],[12,57,1],[13,64,1],[14,62,1],[15,60,1],[16,57,1],[17,60,1],[18,64,5],[24,64,2],[26,60,1],[27,62,1.5],[28.5,64,0.5],[29,65,0.5],[29.5,64,0.5],[30,62,5],[36,62,2],[38,57,1],[39,60,2],[41,62,1],[42,64,0.75],[42.75,65,0.25],[43,64,1],[44,62,1],[45,60,1],[46,59,1],[47,57,1],[48,60,1],[49,60,1],[50,60,1],[51,55,1],[52,57,1],[53,58,1],[54,57,5],[84,64,2],[86,62,0.5],[86.5,64,0.5],[87,62,2],[89,60,0.5],[90,60,1],[91,67,1],[92,64,1],[93,62,2],[95,60,0.5],[96,60,1],[97,62,1],[98,64,1],[99,65,0.5],[99.5,65,0.5],[100,64,1],[101,62,1],[102,60,5],[108,60,2],[110,65,1],[111,65,2],[113,64,0.5],[113.5,65,0.5],[114,64,2],[116,62,0.5],[116.5,64,0.5],[117,62,2],[119,60,1],[120,62,1],[121,62,1],[122,60,1],[123,65,1],[124,65,1],[125,64,1],[126,62,1],[127,57,1],[128,62,1],[129,65,1],[130,64,1],[131,62,1],[132,62,1],[133,64,1],[134,65,1],[135,64,1],[136,62,1],[137,64,1],[138,62,1],[139,57,1],[140,62,1],[141,60,1],[142,59,1],[143,57,1],[144,64,1],[145,64,1],[146,64,1],[147,65,1],[148,64,1],[149,62,1],[150,69,3],[153,64,1],[154,66,1],[155,68,1],[156,69,2],[158,69,1],[159,69,2],[161,69,1],[162,69,1],[163,67,1],[164,64,1],[165,69,3],[168,69,1],[169,67,1],[170,64,1],[171,69,1],[172,67,1],[173,65,1],[174,64,1.5],[175.5,65,0.5],[176,67,0.5],[176.5,65,0.5],[177,64,2],[180,69,1],[181,71,1],[182,72,1],[183,69,1],[184,71,1],[185,72,1],[186,69,1],[187,67,1],[188,64,1],[189,69,2],[191,67,1],[192,71,1],[193,71,1],[194,69,1],[195,67,1],[196,69,1],[197,65,1],[198,64,1.5],[199.5,65,0.5],[200,67,0.5],[200.5,65,0.5],[201,64,3],[204,67,2],[206,69,1],[207,67,2],[209,64,0.5],[209.5,62,0.5],[210,60,2],[212,62,1],[213,64,2],[215,69,1],[216,67,2],[218,65,1],[219,64,1],[220,65,1],[221,64,1],[222,62,1],[223,57,1],[224,62,1],[225,65,1],[226,64,1],[227,62,1],[228,62,1],[229,64,1],[230,65,1],[231,64,1],[232,62,1],[233,64,1],[234,62,1],[235,57,1],[236,62,1],[237,60,1],[238,59,1],[239,57,1],[240,64,1],[241,64,1],[242,64,1],[243,65,1],[244,64,1],[245,62,1],[246,57,4.5],[60,60,2],[62,62,0.5],[62.5,64,0.5],[63,62,2],[65,60,0.5],[66,60,1],[67,62,1],[68,64,1],[69,62,2],[71,60,0.5],[72,60,1],[73,62,1],[78,60,5],[74,60,1],[75,60,1],[76,59,1],[77,57,1]]}],"chords":[],"scales":[[0,9,"minor","diatonic"],[51,7,"minor","diatonic"],[60,9,"minor","diatonic"],[153,9,"minor","melodic"],[156,9,"minor","diatonic"]],"soundfonts":{}},
+
+      {"format":"AbrahamsMusicWheelSong","version":3,"encoding":"compact-v1","title":"Ameli","inputCursorBeat":0,"playheadBeat":0,"pianoScrollTop":870.5999958276748,"zoom":{"horizontal":37,"vertical":16},"followTimeCursor":false,"selectedTrackId":"track-fm22j02","wheelAngles":{"bottom":0,"middle":210,"upper":480},"settings":{"bpm":100,"meterNumerator":4,"meterDenominator":4,"beatsPerBar":4,"measures":29,"grid":0.25,"noteLength":0.5,"snap":true,"metronome":true,"instrument":"piano","scaleMode":"major","scaleSystem":"diatonic","repeat":true,"transposeSemitones":0},"tracks":[{"id":"chords","name":"Chords","type":"chords","octave":0,"color":"#60a5fa","visible":true,"muted":true,"solo":false,"pan":0,"sound":"piano","volume":1,"customSoundfontId":"","customSoundfontName":"","notes":[]},{"id":"melody","name":"Left Hand","type":"melody","octave":0,"color":"#f472b6","visible":true,"muted":false,"solo":false,"pan":0,"sound":"piano","volume":1,"customSoundfontId":"","customSoundfontName":"","notes":[[0,64,1],[0,52,2],[0.5,59,0.5],[1,55,0.5],[1.5,59,0.5],[1,64,1],[2,52,2],[2.5,59,0.5],[2,64,2],[3,55,0.5],[3.5,59,0.5],[4,62,1],[4,50,2],[4.5,59,0.5],[5,55,0.5],[5.5,59,0.5],[5,62,1],[6,50,2],[6.5,59,0.5],[6,62,2],[7,55,0.5],[7.5,59,0.5],[8,62,1],[8,50,2],[8.5,59,0.5],[9,54,0.5],[9.5,59,0.5],[9,62,1],[10,50,2],[10.5,59,0.5],[10,62,2],[11,54,0.5],[11.5,59,0.5],[12,62,1],[12,50,2],[12.5,57,0.5],[13,54,0.5],[13.5,57,0.5],[13,62,1],[14,50,2],[14.5,57,0.5],[14,62,2],[15,54,0.5],[15.5,57,0.5],[16,64,1],[16,52,2],[16.5,59,0.5],[17,55,0.5],[17.5,59,0.5],[17,64,1],[18,52,2],[18.5,59,0.5],[18,64,2],[19,55,0.5],[19.5,59,0.5],[20,62,1],[20,50,2],[20.5,59,0.5],[21,55,0.5],[21.5,59,0.5],[21,62,1],[22,50,2],[22.5,59,0.5],[22,62,2],[23,55,0.5],[23.5,59,0.5],[24,62,1],[24,50,2],[24.5,59,0.5],[25,54,0.5],[25.5,59,0.5],[25,62,1],[26,50,2],[26.5,59,0.5],[26,62,2],[27,54,0.5],[27.5,59,0.5],[28,62,1],[28,50,2],[28.5,57,0.5],[29,54,0.5],[29.5,57,0.5],[29,62,1],[30,50,2],[30.5,57,0.5],[30,62,2],[31,54,0.5],[31.5,57,0.5],[32,64,1],[32,52,2],[32.5,59,0.5],[33,55,0.5],[33.5,59,0.5],[33,64,1],[34,52,2],[34.5,59,0.5],[34,64,2],[35,55,0.5],[35.5,59,0.5],[36,62,1],[36,50,2],[36.5,59,0.5],[37,55,0.5],[37.5,59,0.5],[37,62,1],[38,50,2],[38.5,59,0.5],[38,62,2],[39,55,0.5],[39.5,59,0.5],[40,62,1],[40,50,2],[40.5,59,0.5],[41,54,0.5],[41.5,59,0.5],[41,62,1],[42,50,2],[42.5,59,0.5],[42,62,2],[43,54,0.5],[43.5,59,0.5],[44,62,1],[44,50,2],[44.5,57,0.5],[45,54,0.5],[45.5,57,0.5],[45,62,1],[46,50,2],[46.5,57,0.5],[46,62,2],[47,54,0.5],[47.5,57,0.5],[48,64,1],[48,52,2],[48.5,59,0.5],[49,55,0.5],[49.5,59,0.5],[49,64,1],[50,52,2],[50.5,59,0.5],[50,64,2],[51,55,0.5],[51.5,59,0.5],[52,62,1],[52,50,2],[52.5,59,0.5],[53,55,0.5],[53.5,59,0.5],[53,62,1],[54,50,2],[54.5,59,0.5],[54,62,2],[55,55,0.5],[55.5,59,0.5],[56,62,1],[56,50,2],[56.5,59,0.5],[57,54,0.5],[57.5,59,0.5],[57,62,1],[58,50,2],[58.5,59,0.5],[58,62,2],[59,54,0.5],[59.5,59,0.5],[60,62,1],[60,50,2],[60.5,57,0.5],[61,54,0.5],[61.5,57,0.5],[61,62,1],[62,50,2],[62.5,57,0.5],[62,62,2],[63,54,0.5],[63.5,57,0.5],[64,64,1],[64,52,2],[64.5,59,0.5],[65,55,0.5],[65.5,59,0.5],[65,64,1],[66,52,2],[66.5,59,0.5],[66,64,2],[67,55,0.5],[67.5,59,0.5],[68,62,1],[68,50,2],[68.5,59,0.5],[69,55,0.5],[69.5,59,0.5],[69,62,1],[70,50,2],[70.5,59,0.5],[70,62,2],[71,55,0.5],[71.5,59,0.5],[72,62,1],[72,50,2],[72.5,59,0.5],[73,54,0.5],[73.5,59,0.5],[73,62,1],[74,50,2],[74.5,59,0.5],[74,62,2],[75,54,0.5],[75.5,59,0.5],[76,62,1],[76,50,2],[76.5,57,0.5],[77,54,0.5],[77.5,57,0.5],[77,62,1],[78,50,2],[78.5,57,0.5],[78,62,2],[79,54,0.5],[79.5,57,0.5],[80,64,1],[80,52,2],[80.5,59,0.5],[81,55,0.5],[81.5,59,0.5],[81,64,1],[82,52,2],[82.5,59,0.5],[82,64,2],[83,55,0.5],[83.5,59,0.5],[84,62,1],[84,50,2],[84.5,59,0.5],[85,55,0.5],[85.5,59,0.5],[85,62,1],[86,50,2],[86.5,59,0.5],[86,62,2],[87,55,0.5],[87.5,59,0.5],[88,62,1],[88,50,2],[88.5,59,0.5],[89,54,0.5],[89.5,59,0.5],[89,62,1],[90,50,2],[90.5,59,0.5],[90,62,2],[91,54,0.5],[91.5,59,0.5],[92,62,1],[92,50,2],[92.5,57,0.5],[93,54,0.5],[93.5,57,0.5],[93,62,1],[94,50,2],[94.5,57,0.5],[94,62,2],[95,54,0.5],[95.5,57,0.5],[96,64,1],[96,52,2],[96.5,59,0.5],[97,55,0.5],[97.5,59,0.5],[97,64,1],[98,52,2],[98.5,59,0.5],[98,64,2],[99,55,0.5],[99.5,59,0.5],[100,62,1],[100,50,2],[100.5,59,0.5],[101,55,0.5],[101.5,59,0.5],[101,62,1],[102,50,2],[102.5,59,0.5],[102,62,2],[103,55,0.5],[103.5,59,0.5],[104,62,1],[104,50,2],[104.5,59,0.5],[105,54,0.5],[105.5,59,0.5],[105,62,1],[106,50,2],[106.5,59,0.5],[106,62,2],[107,54,0.5],[107.5,59,0.5],[108,62,1],[108,50,2],[108.5,57,0.5],[109,54,0.5],[109.5,57,0.5],[109,62,1],[110,50,2],[110.75,57,0.5],[110,62,3.25],[111.25,54,0.5],[111.75,57,1.75]]},{"id":"track-fm22j02","name":"Right Hand","type":"harmony","octave":0,"color":"#4ade80","visible":true,"muted":false,"solo":false,"pan":0,"volume":1,"sound":"piano","customSoundfontId":"","customSoundfontName":"","notes":[[16.5,67,0.25],[16.75,66,0.25],[17,67,0.5],[17.5,71,0.25],[17.75,72,0.25],[18,71,1],[20.5,66,0.25],[20.75,67,0.25],[21,66,0.5],[21.5,67,0.25],[22,67,1],[21.75,69,0.25],[24.5,66,0.25],[24.75,64,0.25],[25,66,0.5],[25.5,71,0.25],[25.75,72,0.25],[26,71,1],[28.5,66,0.25],[28.75,64,0.25],[29,66,0.5],[32.5,67,0.25],[32.75,66,0.25],[33,67,0.5],[33.5,71,0.25],[33.75,72,0.25],[34,71,1],[36.5,66,0.25],[36.75,67,0.25],[37,66,0.5],[37.5,67,0.25],[38,67,1],[37.75,69,0.25],[40.5,66,0.25],[40.75,64,0.25],[41,66,0.5],[41.5,71,0.25],[41.75,72,0.25],[42,71,1],[44.5,66,0.25],[44.75,64,0.25],[45,66,0.5],[48,76,1.5],[49.5,71,2.5],[52,74,1.5],[53.5,71,2.5],[56,78,1.5],[57.5,71,2.5],[60,78,1.5],[61.5,69,2.5],[64,71,1.5],[65.5,67,2.5],[68,71,1.5],[69.5,67,2.5],[64,79,1.5],[65.5,76,2.5],[68,79,1.5],[69.5,74,2.5],[72,71,1.5],[73.5,66,2.5],[72,78,1.5],[73.5,74,2.5],[76,69,1.5],[77.5,66,2.5],[76,78,1.5],[77.5,74,2.5],[80,71,0.25],[80.25,76,0.25],[80.5,83,0.25],[80.75,71,0.25],[81,76,0.25],[81.25,83,0.25],[81.5,71,0.25],[81.75,76,0.25],[82,83,0.25],[82.25,71,0.25],[82.5,76,0.25],[82.75,83,0.25],[83,71,0.25],[83.25,76,0.25],[83.5,72,0.25],[83.75,76,0.25],[84,71,0.25],[84.25,74,0.25],[84.5,83,0.25],[84.75,71,0.25],[85,74,0.25],[85.25,83,0.25],[85.5,71,0.25],[85.75,74,0.25],[86,83,0.25],[86.25,71,0.25],[86.5,74,0.25],[86.75,83,0.25],[87,71,0.25],[87.25,74,0.25],[87.5,69,0.25],[87.75,74,0.25],[88,66,0.25],[88.25,74,0.25],[88.5,78,0.25],[88.75,66,0.25],[89,74,0.25],[89.25,78,0.25],[89.5,66,0.25],[89.75,74,0.25],[90,78,0.25],[90.25,66,0.25],[90.5,74,0.25],[90.75,78,0.25],[91,66,0.25],[91.25,74,0.25],[91.5,67,0.25],[91.75,74,0.25],[92,69,0.25],[92.25,74,0.25],[92.5,81,0.25],[92.75,69,0.25],[93,74,0.25],[93.25,81,0.25],[93.5,69,0.25],[93.75,74,0.25],[94,81,0.25],[94.25,69,0.25],[94.5,74,0.25],[94.75,81,0.25],[95,69,0.25],[95.25,74,0.25],[95.5,67,0.25],[95.75,74,0.25],[96,71,0.25],[96.25,76,0.25],[96.5,83,0.25],[96.75,71,0.25],[97,76,0.25],[97.25,83,0.25],[97.5,71,0.25],[97.75,76,0.25],[98,83,0.25],[98.25,71,0.25],[98.5,76,0.25],[98.75,83,0.25],[99,71,0.25],[99.25,76,0.25],[99.5,72,0.25],[99.75,76,0.25],[100,71,0.25],[100.25,74,0.25],[100.5,83,0.25],[100.75,71,0.25],[101,74,0.25],[101.25,83,0.25],[101.5,71,0.25],[101.75,74,0.25],[102,83,0.25],[102.25,71,0.25],[102.5,74,0.25],[102.75,83,0.25],[103,71,0.25],[103.25,74,0.25],[103.5,69,0.25],[103.75,74,0.25],[104,66,0.25],[104.25,74,0.25],[104.5,78,0.25],[104.75,66,0.25],[105,74,0.25],[105.25,78,0.25],[105.5,66,0.25],[105.75,74,0.25],[106,78,0.25],[106.25,66,0.25],[106.5,74,0.25],[106.75,78,0.25],[107,66,0.25],[107.25,74,0.25],[107.5,67,0.25],[107.75,74,0.25],[108,69,0.25],[108.25,74,0.25],[108.5,81,0.25],[108.75,69,0.25],[109,74,0.25],[109.25,81,0.25],[109.5,69,0.25],[109.75,74,0.25],[110,81,0.25],[110.25,69,0.5],[111.25,81,0.5],[111.75,69,0.75],[112.5,74,1],[113.5,81,1.5],[110.75,74,0.5]]}],"chords":[[0,4,"Em"],[4,4,"G"],[8,4,"Bm"],[12,4,"D"],[16,4,"Em"],[20,4,"G"],[24,4,"Bm"],[28,4,"D"],[32,4,"Em"],[36,4,"G"],[40,4,"Bm"],[44,4,"D"],[48,4,"Em"],[52,4,"G"],[56,4,"Bm"],[60,4,"D"],[64,4,"Em"],[68,4,"G"],[72,4,"Bm"],[76,4,"D"],[80,4,"Em"],[84,4,"G"],[88,4,"Bm"],[92,4,"D"],[96,4,"Em"],[100,4,"G"],[104,4,"Bm"],[108,8,"D"]],"scales":[[0,7,"major","diatonic"]],"soundfonts":{}}
+
     ];
 
     let selectedTrackId = 'melody';
@@ -1837,6 +1873,11 @@
     const makeId = prefix => prefix + '-' + Math.random().toString(36).slice(2,9);
     const songLengthBeats = () => song.measures * song.beatsPerBar;
     const selectedTrack = () => song.tracks.find(t=>t.id===selectedTrackId) || song.tracks[0];
+    function revealChordTrackForEditing(track) {
+      if (track?.type !== 'chords' || track.visible !== false) return false;
+      track.visible = true;
+      return true;
+    }
     function setEditingTrack(trackId) {
       const next = song.tracks.find(track=>track.id===trackId);
       if (!next) return;
@@ -1844,8 +1885,10 @@
         selectedTrackId = next.id;
         selectedNotes.clear();
       }
+      const revealedChordTrack = revealChordTrackForEditing(next);
       refreshTrackSelect();
       renderNotes();
+      if (revealedChordTrack) commitHistory();
       $('playerStatus').textContent = `Editing ${next.name}. Other tracks are locked for note editing.`;
     }
     const currentGrid = () => Number(song.grid) || 0.5;
@@ -2033,7 +2076,7 @@
       const current = marker.querySelector('.scale-name-current');
       const next = marker.querySelector('.scale-name-next');
       if (!familyEl || !current || !next) return;
-      familyEl.textContent = family === 'Diatonic' ? '' : `${family} `;
+      familyEl.textContent = family === 'Diatonic' ? '' : `${family}\u00A0`;
       const state = transposedLabelSteps();
       const height = marker.querySelector('.scale-name-stack')?.clientHeight || 14;
       const displayMode = $('scaleModeSelect')?.value || scale.mode || 'major';
@@ -2834,6 +2877,121 @@
       }
       renderTrackControls();
     }
+    let activeTrackColorPicker = null;
+    function trackColorHexToHsv(hex) {
+      const clean=String(hex||'').replace('#','');
+      if(!/^[0-9a-f]{6}$/i.test(clean))return {h:210,s:0.55,v:0.95};
+      const r=parseInt(clean.slice(0,2),16)/255,g=parseInt(clean.slice(2,4),16)/255,b=parseInt(clean.slice(4,6),16)/255;
+      const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+      let h=0;
+      if(d){
+        if(max===r)h=60*(((g-b)/d)%6);
+        else if(max===g)h=60*((b-r)/d+2);
+        else h=60*((r-g)/d+4);
+      }
+      if(h<0)h+=360;
+      return {h,s:max===0?0:d/max,v:max};
+    }
+    function trackColorHsvToHex(h,s,v) {
+      const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
+      let rgb;
+      if(h<60)rgb=[c,x,0];else if(h<120)rgb=[x,c,0];else if(h<180)rgb=[0,c,x];
+      else if(h<240)rgb=[0,x,c];else if(h<300)rgb=[x,0,c];else rgb=[c,0,x];
+      return '#'+rgb.map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('');
+    }
+    function closeTrackColorPicker() {
+      const state=activeTrackColorPicker;
+      if(!state)return;
+      activeTrackColorPicker=null;
+      document.removeEventListener('pointerdown',state.outsideHandler);
+      document.removeEventListener('keydown',state.escapeHandler);
+      state.panel.remove();
+      if(state.changed)commitHistory();
+    }
+    function openTrackColorPicker(track,x,y,card) {
+      closeTrackColorPicker();
+      let hsv=trackColorHexToHsv(track.color||'#64748b');
+      let changed=false;
+      const panel=document.createElement('div');
+      panel.className='track-color-picker';
+      panel.setAttribute('role','dialog');
+      panel.setAttribute('aria-label',`Color for ${track.name}`);
+      panel.innerHTML=`
+        <div class="track-color-picker-head"><span>TRACK COLOR</span><button class="track-color-picker-close" type="button" aria-label="Close">×</button></div>
+        <div class="track-color-sv" role="group" aria-label="Saturation and brightness"><span class="track-color-sv-cursor"></span></div>
+        <label class="track-color-picker-label" for="trackColorHue">Hue</label>
+        <input class="track-color-hue" id="trackColorHue" type="range" min="0" max="360" step="1" value="${Math.round(hsv.h)}" aria-label="Hue">
+        <div class="track-color-picker-bottom"><span class="track-color-preview"></span><input class="track-color-hex" type="text" value="${String(track.color||'#64748b').toUpperCase()}" maxlength="7" spellcheck="false" aria-label="Hex color"></div>
+        <div class="track-color-swatches" aria-label="Color presets">
+          ${['#F87171','#FB923C','#FBBF24','#A3E635','#4ADE80','#2DD4BF','#38BDF8','#60A5FA','#818CF8','#A78BFA','#E879F9','#F472B6','#F8FAFC','#CBD5E1','#64748B','#1E293B'].map(color=>`<button class="track-color-swatch" type="button" data-color="${color}" style="--swatch:${color}" aria-label="${color}"></button>`).join('')}
+        </div>`;
+      document.body.appendChild(panel);
+      const sv=panel.querySelector('.track-color-sv');
+      const cursor=panel.querySelector('.track-color-sv-cursor');
+      const hueInput=panel.querySelector('.track-color-hue');
+      const hexInput=panel.querySelector('.track-color-hex');
+      const preview=panel.querySelector('.track-color-preview');
+      function paintPicker(updateHex=true) {
+        const color=trackColorHsvToHex(hsv.h,hsv.s,hsv.v);
+        sv.style.backgroundColor=`hsl(${hsv.h},100%,50%)`;
+        cursor.style.left=`${hsv.s*100}%`;
+        cursor.style.top=`${(1-hsv.v)*100}%`;
+        preview.style.backgroundColor=color;
+        if(updateHex)hexInput.value=color.toUpperCase();
+        track.color=color;
+        card.style.setProperty('--track-color',color);
+        renderNotes();
+        updateKeyboardHighlights(playheadBeat);
+        changed=true;
+        activeTrackColorPicker.changed=true;
+      }
+      function setFromHex(value) {
+        const normalized=value.startsWith('#')?value:'#'+value;
+        if(!/^#[0-9a-f]{6}$/i.test(normalized))return;
+        hsv=trackColorHexToHsv(normalized);
+        hueInput.value=String(Math.round(hsv.h));
+        paintPicker(false);
+        hexInput.value=normalized.toUpperCase();
+      }
+      function updateSvFromPointer(e) {
+        const rect=sv.getBoundingClientRect();
+        hsv.s=clamp((e.clientX-rect.left)/rect.width,0,1);
+        hsv.v=1-clamp((e.clientY-rect.top)/rect.height,0,1);
+        paintPicker();
+      }
+      sv.addEventListener('pointerdown',e=>{
+        e.preventDefault();
+        sv.setPointerCapture(e.pointerId);
+        updateSvFromPointer(e);
+      });
+      sv.addEventListener('pointermove',e=>{
+        if(sv.hasPointerCapture(e.pointerId))updateSvFromPointer(e);
+      });
+      sv.addEventListener('pointerup',e=>{if(sv.hasPointerCapture(e.pointerId))sv.releasePointerCapture(e.pointerId);});
+      sv.addEventListener('pointercancel',e=>{if(sv.hasPointerCapture(e.pointerId))sv.releasePointerCapture(e.pointerId);});
+      hueInput.addEventListener('input',()=>{hsv.h=Number(hueInput.value);paintPicker();});
+      hexInput.addEventListener('input',()=>setFromHex(hexInput.value.trim()));
+      hexInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeTrackColorPicker();}});
+      panel.querySelectorAll('.track-color-swatch').forEach(button=>button.addEventListener('click',()=>{
+        hsv=trackColorHexToHsv(button.dataset.color);
+        hueInput.value=String(Math.round(hsv.h));
+        paintPicker();
+      }));
+      panel.querySelector('.track-color-picker-close').addEventListener('click',closeTrackColorPicker);
+      const outsideHandler=e=>{if(!panel.contains(e.target))closeTrackColorPicker();};
+      const escapeHandler=e=>{if(e.key==='Escape')closeTrackColorPicker();};
+      activeTrackColorPicker={panel,changed:false,outsideHandler,escapeHandler};
+      document.addEventListener('pointerdown',outsideHandler);
+      document.addEventListener('keydown',escapeHandler);
+      paintPicker(false);
+      const left=clamp(x,8,Math.max(8,window.innerWidth-panel.offsetWidth-8));
+      const top=clamp(y,8,Math.max(8,window.innerHeight-panel.offsetHeight-8));
+      panel.style.left=`${left}px`;
+      panel.style.top=`${top}px`;
+      changed=false;
+      activeTrackColorPicker.changed=false;
+    }
+
     function renderTrackControls() {
       const list=$('trackControlList');
       if(!list)return;
@@ -2852,30 +3010,21 @@
         const selectButton=document.createElement('button');selectButton.type='button';selectButton.className='track-edit-spot'+(isEditingTrack?' active':'');selectButton.textContent=isEditingTrack?'✎':'🔒';selectButton.title=isEditingTrack?'Currently editing this track; other tracks are locked for note editing':'Locked for note editing — click to make this the editing track';
         selectButton.addEventListener('click',()=>setEditingTrack(track.id));
         const name=document.createElement('input');name.type='text';name.className='track-name-input';name.value=track.name;name.maxLength=40;name.title='Click to rename this track';name.dataset.editStartValue=track.name;name.addEventListener('change',()=>{track.name=name.value.trim()||'Track';name.value=track.name;refreshTrackSelect();commitHistory();});name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();name.blur();}else if(e.key==='Escape'){e.preventDefault();name.value=name.dataset.editStartValue||track.name;name.blur();}});
-        const colorInput=document.createElement('input');colorInput.type='color';colorInput.className='track-color-input';colorInput.value=/^#[0-9a-f]{6}$/i.test(track.color||'')?track.color:'#64748b';
-        colorInput.addEventListener('input',()=>{track.color=colorInput.value;card.style.setProperty('--track-color',track.color);renderNotes();updateKeyboardHighlights(playheadBeat);});
-        colorInput.addEventListener('change',()=>commitHistory());
+        card.title='Click the colored strip to change this track color';
         card.addEventListener('pointerdown',e=>{
           const rect=card.getBoundingClientRect();
           if(e.button===0 && e.clientX-rect.left<=8){
             e.preventDefault();
             e.stopPropagation();
-            colorInput.style.left=`${e.clientX}px`;
-            colorInput.style.top=`${e.clientY}px`;
-            try {
-              if(typeof colorInput.showPicker==='function') colorInput.showPicker();
-              else colorInput.click();
-            } catch(err) {
-              colorInput.click();
-            }
+            openTrackColorPicker(track,e.clientX,e.clientY,card);
           }
         });
         const del=document.createElement('button');del.type='button';del.className='track-delete-button';del.textContent='×';del.title='Delete this track';del.addEventListener('click',()=>deleteTrackById(track.id));
         if(track.type==='chords')del.hidden=true;
-        title.append(selectButton,colorInput,name,del);card.appendChild(title);
+        title.append(selectButton,name,del);card.appendChild(title);
         const line=document.createElement('div');line.className='track-control-line';
         const vis=document.createElement('button');vis.type='button';vis.className='track-toggle track-visibility-toggle'+(track.visible!==false?' active':'');vis.title='Show or hide this track in the piano roll';vis.setAttribute('aria-label',`${track.visible!==false?'Hide':'Show'} ${track.name}`);vis.setAttribute('aria-pressed',String(track.visible!==false));vis.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
-        vis.addEventListener('click',()=>{track.visible=track.visible===false;renderTrackControls();renderNotes();updateKeyboardHighlights(playheadBeat);commitHistory();});
+        vis.addEventListener('click',()=>{track.visible=track.visible===false;renderTrackControls();renderNotes();showPlayingDots(playheadBeat);updateIndicatedChord();updateKeyboardHighlights(playheadBeat);commitHistory();});
         const mute=document.createElement('button');mute.type='button';mute.className='track-toggle'+(track.muted?' active':'');mute.textContent='M';mute.title='Mute track';mute.addEventListener('click',()=>{track.muted=!track.muted;renderTrackControls();commitHistory();});
         const solo=document.createElement('button');solo.type='button';solo.className='track-toggle'+(track.solo?' active':'');solo.textContent='S';solo.title='Solo track';solo.addEventListener('click',()=>{track.solo=!track.solo;renderTrackControls();commitHistory();});
         line.append(vis,mute,solo);card.appendChild(line);
@@ -2892,7 +3041,7 @@
         volume.addEventListener('change',()=>commitHistory());volumeRow.append(volumeLabel,volume);card.appendChild(volumeRow);
         const soundRow=document.createElement('div');soundRow.className='track-sound-row';
         const sound=document.createElement('select');sound.className='track-sound-select';sound.setAttribute('aria-label',`${track.name} sound`);
-        [['piano','Piano'],['guitar','Guitar'],['bass','Bass'],['synthBass','Synth Bass'],['synth','Synth'],['strings','Strings']].forEach(([v,l])=>{const opt=document.createElement('option');opt.value=v;opt.textContent=l;sound.appendChild(opt);});
+        [['piano','Piano'],['guitar','Guitar'],['bass','Bass'],['synthBass','Organ'],['synth','Synth'],['strings','Strings']].forEach(([v,l])=>{const opt=document.createElement('option');opt.value=v;opt.textContent=l;sound.appendChild(opt);});
         for(const [fontId,font] of sf2Library){const opt=document.createElement('option');opt.value=`sf2:${fontId}`;opt.textContent=`SF2 · ${font.name}`;sound.appendChild(opt);}
         sound.value=track.sound==='custom' && track.customSoundfontId ? `sf2:${track.customSoundfontId}` : (track.sound==='custom' ? (track.fallbackSound||'piano') : trackSound(track));
         sound.addEventListener('change',()=>{
@@ -3327,13 +3476,21 @@
       $('positionReadout').textContent=formatPosition(playheadBeat);
       updateActiveChordMarker();
       updateKeyboardHighlights(playheadBeat);
+      if (!isPlaying && isPlayerOpen()) {
+        showPlayingDots(playheadBeat);
+      }
       if ($('followTimeCursorToggle')?.checked) {
         syncWheelToTimelineBeat(playheadBeat);
         keepPlayheadInView(false);
-      } else if(scrollIntoView){
-        const viewport=$('timelineScroll');
-        const x=playheadBeat*BEAT_WIDTH;
-        if(x<viewport.scrollLeft || x>viewport.scrollLeft+viewport.clientWidth-30)viewport.scrollLeft=Math.max(0,x-viewport.clientWidth/3);
+      } else {
+        // The chord/input-follow behavior may remain on the cyan cursor, but
+        // the scale display is always synchronized to the red playhead.
+        syncWheelToTimelineBeat(inputCursorBeat);
+        if (scrollIntoView) {
+          const viewport=$('timelineScroll');
+          const x=playheadBeat*BEAT_WIDTH;
+          if(x<viewport.scrollLeft || x>viewport.scrollLeft+viewport.clientWidth-30)viewport.scrollLeft=Math.max(0,x-viewport.clientWidth/3);
+        }
       }
     }
     function setInputCursorBeat(beat, quantize = true) {
@@ -3360,7 +3517,7 @@
       updateIndicatedChord();
       $('playerStatus').textContent = e.target.checked
         ? `Main wheel follows the red playback cursor at ${formatPosition(playheadBeat)}.`
-        : `Main wheel follows the fixed cyan input cursor at ${formatPosition(inputCursorBeat)}.`;
+        : `Chord follows the fixed cyan input cursor at ${formatPosition(inputCursorBeat)}; scale follows the red playhead at ${formatPosition(playheadBeat)}.`;
     });
     let inputCursorDragging = false;
     function moveInputCursor(e) {
@@ -3593,18 +3750,15 @@
 
     function deleteSelectedNotes() {
       if (!selectedNotes.size) return 0;
-      let count = 0;
-      const affectedChordIds=new Set();
-      song.tracks.forEach(track => {
-        if (track.id !== selectedTrackId) return;
-        const before = track.notes.length;
-        track.notes.forEach(n=>{if(selectedNotes.has(noteKey(track.id,n.id)) && n.chordId)affectedChordIds.add(n.chordId);});
-        track.notes = track.notes.filter(n => !selectedNotes.has(noteKey(track.id, n.id)));
-        count += before - track.notes.length;
-      });
-      if(affectedChordIds.size) rebuildChordLabelsFromTrackNotes();
+      const track=selectedTrack();
+      if(!track)return 0;
+      const before=track.notes.length;
+      track.notes=track.notes.filter(note=>!selectedNotes.has(noteKey(track.id,note.id)));
+      const count=before-track.notes.length;
+      if(track.type==='chords' && count) rebuildChordLabelsFromTrackNotes();
       selectedNotes.clear();
       renderNotes();
+      if(track.type==='chords' && count)renderChordLane();
       $('playerStatus').textContent = `Deleted ${count} selected note${count === 1 ? '' : 's'}.`;
       return count;
     }
@@ -3627,10 +3781,31 @@
     function deleteSelectedTimelineItems() {
       let noteCount=0;
       const activeTrack=selectedTrack();
-      if(activeTrack){const before=activeTrack.notes.length;activeTrack.notes=activeTrack.notes.filter(note=>!selectedNotes.has(noteKey(activeTrack.id,note.id)));noteCount=before-activeTrack.notes.length;}
-      const chordCount=song.chords.length;song.chords=song.chords.filter(chord=>!selectedChords.has(chord.id));
-      const scaleCount=song.scales.length;song.scales=song.scales.filter(scale=>!selectedScales.has(scale.id));
-      selectedNotes.clear();selectedChords.clear();selectedScales.clear();syncChordTrackNotesFromLabels();renderTimeline();commitHistory();
+      if(activeTrack){
+        const before=activeTrack.notes.length;
+        activeTrack.notes=activeTrack.notes.filter(note=>!selectedNotes.has(noteKey(activeTrack.id,note.id)));
+        noteCount=before-activeTrack.notes.length;
+      }
+      const selectedChordIds=new Set(selectedChords);
+      const chordTrack=song.tracks.find(track=>track.type==='chords');
+      if(chordTrack && selectedChordIds.size){
+        const removedChords=song.chords.filter(chord=>selectedChordIds.has(chord.id));
+        chordTrack.notes=chordTrack.notes.filter(note=>{
+          if(note.chordId && selectedChordIds.has(note.chordId))return false;
+          return !removedChords.some(chord=>Math.abs(Number(note.start)-Number(chord.beat))<0.0001);
+        });
+      }
+      const chordCount=song.chords.length;
+      song.chords=song.chords.filter(chord=>!selectedChordIds.has(chord.id));
+      const scaleCount=song.scales.length;
+      song.scales=song.scales.filter(scale=>!selectedScales.has(scale.id));
+      // Chord-track notes are the editable source of truth after a note-level edit.
+      // Rebuild labels from the remaining tones; do not sync labels back over deletions.
+      if(chordTrack && ((activeTrack===chordTrack && noteCount>0) || selectedChordIds.size)) {
+        rebuildChordLabelsFromTrackNotes();
+      }
+      selectedNotes.clear();selectedChords.clear();selectedScales.clear();
+      renderTimeline();commitHistory();
       return {notes:noteCount,chords:chordCount-song.chords.length,scales:scaleCount-song.scales.length};
     }
     function pasteCopiedNotes() {
@@ -3761,6 +3936,12 @@
           $('playerStatus').textContent = `${existingTrack.name} is locked for note editing. Click its lock button to edit that track.`;
           return;
         }
+      }
+      const revealedChordTrack = revealChordTrackForEditing(selectedTrack());
+      if (revealedChordTrack) {
+        renderTrackControls();
+        renderNotes();
+        commitHistory();
       }
       const coords = getRollCoords(e);
       if (existingEl) {
@@ -4326,6 +4507,12 @@
           const updateTime = Math.max(now, voice.startTime);
           osc.frequency.cancelScheduledValues(updateTime);
           osc.frequency.setTargetAtTime(targetFrequency, updateTime, 0.006);
+          // Organ uses an octave-down sub oscillator; keep it locked to
+          // the same live transpose as its main oscillator.
+          if (voice.subOsc) {
+            voice.subOsc.frequency.cancelScheduledValues(updateTime);
+            voice.subOsc.frequency.setTargetAtTime(targetFrequency / 2, updateTime, 0.006);
+          }
         } catch (err) {
           // A voice may have ended between the map iteration and this update.
           activePitchVoices.delete(osc);
@@ -4372,37 +4559,73 @@
       const gain=audioContext.createGain();
       const filter=audioContext.createBiquadFilter();
       const panner=audioContext.createStereoPanner ? audioContext.createStereoPanner() : null;
+      // Organ voice (kept under the legacy synthBass ID for saved-song compatibility):
+      // a filtered square wave plus a quiet sine sub one octave below.
+      const subOsc=instrument==='synthBass' ? audioContext.createOscillator() : null;
+      const subGain=subOsc ? audioContext.createGain() : null;
       if (panner) panner.pan.setValueAtTime(clamp(Number(pan)||0,-1,1),startTime);
-      // Keep the former triangle-wave piano timbre. Guitar is a distinct,
-      // filtered pluck; synth bass has its own lower, square-wave character.
       const waveMap={piano:'triangle',guitar:'sawtooth',bass:'sawtooth',synthBass:'square',synth:'sawtooth',strings:'sawtooth'};
       osc.type=waveMap[instrument]||'triangle';
       osc.frequency.setValueAtTime(frequency,startTime);
       if(voice==='high')osc.detune.setValueAtTime(4,startTime);
       if(voice==='low')osc.detune.setValueAtTime(-4,startTime);
+      if(subOsc) {
+        subOsc.type='sine';
+        subOsc.frequency.setValueAtTime(frequency/2,startTime);
+        subGain.gain.setValueAtTime(0.28,startTime);
+      }
       filter.type='lowpass';
-      filter.frequency.setValueAtTime(instrument==='synthBass'?420:instrument==='bass'?520:instrument==='guitar'?2100:instrument==='piano'?3800:instrument==='strings'?5200:7000,startTime);
-      osc.connect(filter);filter.connect(gain);
+      filter.frequency.setValueAtTime(instrument==='synthBass'?820:instrument==='bass'?520:instrument==='guitar'?2100:instrument==='piano'?3800:instrument==='strings'?5200:7000,startTime);
+      if(instrument==='synthBass') {
+        filter.Q.setValueAtTime(1.15,startTime);
+        filter.frequency.exponentialRampToValueAtTime(390,startTime+0.18);
+      }
+      osc.connect(filter);
+      if(subOsc){subOsc.connect(subGain);subGain.connect(filter);}
+      filter.connect(gain);
       if (panner) { gain.connect(panner); panner.connect(audioContext.destination); }
       else gain.connect(audioContext.destination);
-      const peak=Math.max(0.0001,velocity*clamp(Number(volume)||0,0,1)*(instrument==='strings'?0.12:(instrument==='bass'||instrument==='synthBass')?0.22:0.16));
-      const attack=instrument==='strings'?0.12:(instrument==='synth'||instrument==='synthBass')?0.015:0.004;
-      const release=Math.min(0.18,Math.max(0.04,durationSeconds*0.12));
+      const peak=Math.max(0.0001,velocity*clamp(Number(volume)||0,0,1)*(instrument==='strings'?0.12:instrument==='synthBass'?0.17:(instrument==='bass')?0.22:0.16));
+      const attack=instrument==='strings'?0.12:(instrument==='synth'||instrument==='synthBass')?0.012:0.004;
       const end=Math.max(startTime+attack+0.04,startTime+durationSeconds);
-      const sustain=instrument==='synthBass'?peak*0.82:instrument==='bass'?peak*0.78:instrument==='guitar'?peak*0.22:instrument==='piano'?peak*0.42:instrument==='strings'?peak*0.85:peak*0.72;
+      const sustain=instrument==='synthBass'?peak*0.86:instrument==='bass'?peak*0.68:instrument==='guitar'?peak*0.22:instrument==='piano'?peak*0.42:instrument==='strings'?peak*0.85:peak*0.72;
       gain.gain.setValueAtTime(0.0001,startTime);
       gain.gain.linearRampToValueAtTime(peak,startTime+attack);
       if(instrument==='guitar'||instrument==='piano')gain.gain.exponentialRampToValueAtTime(Math.max(0.0001,sustain),Math.min(end-0.02,startTime+0.35));
       else gain.gain.setValueAtTime(sustain,Math.min(end-0.02,startTime+attack+0.03));
-      gain.gain.setValueAtTime(Math.max(0.0001,sustain),Math.max(startTime+attack+0.04,end-release));
-      gain.gain.linearRampToValueAtTime(0.0001,end);
+
+      // Piano and Organ fade AFTER note-off so the oscillator is never cut
+      // while its waveform is still audible. Organ uses the same shared gain
+      // for its square-wave and sub-oscillator layers, preventing a split-tail click.
+      const pianoRelease=0.24;
+      const organRelease=0.16;
+      let stopTime=end+0.02;
+      if(instrument==='piano') {
+        gain.gain.setValueAtTime(Math.max(0.0001,sustain),end);
+        gain.gain.exponentialRampToValueAtTime(0.00001,end+pianoRelease);
+        stopTime=end+pianoRelease+0.025;
+      } else if(instrument==='synthBass') {
+        gain.gain.setValueAtTime(Math.max(0.0001,sustain),end);
+        gain.gain.exponentialRampToValueAtTime(0.00001,end+organRelease);
+        stopTime=end+organRelease+0.025;
+      } else {
+        const release=Math.min(0.18,Math.max(0.04,durationSeconds*0.12));
+        gain.gain.setValueAtTime(Math.max(0.0001,sustain),Math.max(startTime+attack+0.04,end-release));
+        gain.gain.linearRampToValueAtTime(0.0001,end);
+        if(subOsc) stopTime=end+0.025;
+      }
+
       activeOscillators.add(osc);
-      activePitchVoices.set(osc, {midiWithoutTranspose, startTime});
+      activePitchVoices.set(osc, {midiWithoutTranspose, startTime, subOsc});
       osc.onended=()=>{
+        if(subOsc){try{subOsc.stop();}catch(err){}}
         activeOscillators.delete(osc);
         activePitchVoices.delete(osc);
       };
-      osc.start(startTime);osc.stop(end+0.02);
+      osc.start(startTime);
+      if(subOsc)subOsc.start(startTime);
+      osc.stop(stopTime);
+      if(subOsc)subOsc.stop(stopTime);
       return {osc,gain,panner};
     }
     function playActiveTrackNotesAtBeat(beat) {
@@ -4473,7 +4696,9 @@
     }
     function activeScaleAt(beat) {return [...song.scales].filter(s=>s.beat<=beat+0.00001).sort((a,b)=>a.beat-b.beat).pop()||null;}
     function syncWheelToTimelineBeat(beat) {
-      const chord = activeChordAt(beat);
+      // In timeline mode, chord display follows the red playback playhead.
+      const chordBeat = isPlayerOpen() ? playheadBeat : beat;
+      const chord = activeChordAt(chordBeat)
       if (chord) {
         const parsedChord = chordDataForObject(chord);
         const chordSignature = parsedChord
@@ -4496,9 +4721,21 @@
         if (timelineChordOverride) { timelineChordOverride = null; updateIndicatedChord(); }
       }
       if (isPlayerOpen() && timelineChordOverride) updateIndicatedChord();
-      const scale = activeScaleAt(beat);
+      // Scale state is intentionally independent of the cyan input cursor:
+      // in timeline mode, the wheel's scale root, scale pattern, and family
+      // dropdown always follow the red playback playhead.
+      const scaleBeat = isPlayerOpen() ? playheadBeat : beat;
+      const scale = activeScaleAt(scaleBeat);
+      // Do not rely only on the wheel-animation cache: the dropdown is a
+      // separate UI control and must update immediately when a marker is crossed.
+      const scaleSystem = normalizeScaleSystemKey(scale?.system || song.scaleSystem || 'diatonic');
+      const scaleSystemSelect = $('scaleSystemSelect');
+      if (activeScaleSystem !== scaleSystem || scaleSystemSelect?.value !== scaleSystem) {
+        song.scaleSystem = scaleSystem;
+        applyScaleSystemVisuals(scaleSystem);
+        updateIndicatedChord();
+      }
       if (scale) {
-        const scaleSystem = scale.system || song.scaleSystem || 'diatonic';
         const scaleKey = `${scale.root}:${scale.mode}:${scaleSystem}`;
         const needsScaleSync = activeWheelTimelineScaleId !== scale.id ||
           activeWheelTimelineScaleKey !== scaleKey ||
@@ -4563,32 +4800,52 @@
       playbackDotsContainer.innerHTML='';
       svg.querySelectorAll('defs clipPath[id^="playbackWindowClip"]').forEach(node=>node.remove());
       const activeByWindow=new Map();
-      song.tracks.forEach(track=>{
-        if (track.visible === false) return;
+      // Track order is the vertical order in the track list: earlier tracks are the
+      // outer/top bands; later tracks sit progressively inward toward wheel center.
+      song.tracks.forEach((track,trackOrder)=>{
+        if (track.visible === false || track.type === 'chords') return;
         const active=track.notes.filter(note=>note.start<=beat && note.start+note.duration>beat);
         active.forEach(note=>{
           const displayedMidi=note.midi+transposeSemitones+trackOctave(track)*12;
           const pc=mod12(displayedMidi);
           const local=mod12(Math.round((wheels.bottom.angle+pc*30-wheels.middle.angle)/30));
           if(!activeByWindow.has(local)) activeByWindow.set(local,[]);
-          activeByWindow.get(local).push({color:track.color||'#f472b6',type:track.type,name:track.name});
+          const entries=activeByWindow.get(local);
+          // One band per track per window, even if that track has octave duplicates.
+          if(!entries.some(entry=>entry.trackId===track.id)) entries.push({color:track.color||'#f472b6',trackId:track.id,trackOrder});
         });
       });
-      activeByWindow.forEach((colors,local)=>{
-        colors.sort((a,b)=>(a.type==='melody'?1:0)-(b.type==='melody'?1:0));
-        const cx=CENTER+RADIUS_CIRCLES*Math.cos((local*30-90)*Math.PI/180);
-        const cy=CENTER+RADIUS_CIRCLES*Math.sin((local*30-90)*Math.PI/180);
+      activeByWindow.forEach((entries,local)=>{
+        entries.sort((a,b)=>a.trackOrder-b.trackOrder);
+        const theta=(local*30-90)*Math.PI/180;
+        const outwardX=Math.cos(theta),outwardY=Math.sin(theta);
+        const tangentX=-outwardY,tangentY=outwardX;
+        const cx=CENTER+RADIUS_CIRCLES*outwardX;
+        const cy=CENTER+RADIUS_CIRCLES*outwardY;
         const clipId=`playbackWindowClip${local}`;
-        const clip=document.createElementNS('http://www.w3.org/2000/svg','clipPath');clip.setAttribute('id',clipId);
-        const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx',cx);circle.setAttribute('cy',cy);circle.setAttribute('r',CIRCLE_R);clip.appendChild(circle);
+        const clip=document.createElementNS('http://www.w3.org/2000/svg','clipPath');
+        clip.setAttribute('id',clipId);
+        clip.setAttribute('clipPathUnits','userSpaceOnUse');
+        const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        circle.setAttribute('cx',cx);circle.setAttribute('cy',cy);circle.setAttribute('r',CIRCLE_R);
+        clip.appendChild(circle);
         const defs=svg.querySelector('defs');defs.appendChild(clip);
-        const bandHeight=(CIRCLE_R*2)/colors.length;
-        colors.forEach((entry,index)=>{
-          const color=entry.color;
-          const band=document.createElementNS('http://www.w3.org/2000/svg','rect');
-          band.setAttribute('x',cx-CIRCLE_R);band.setAttribute('y',cy-CIRCLE_R+index*bandHeight);
-          band.setAttribute('width',CIRCLE_R*2);band.setAttribute('height',bandHeight+0.5);
-          band.setAttribute('fill',color);band.setAttribute('fill-opacity','0.62');band.setAttribute('clip-path',`url(#${clipId})`);
+        const bandHeight=(CIRCLE_R*2)/entries.length;
+        entries.forEach((entry,index)=>{
+          // The bands are tangent to the wheel and stacked radially. The top band
+          // faces outward; moving down through the bands points toward wheel center.
+          const outer=CIRCLE_R-index*bandHeight;
+          const inner=CIRCLE_R-(index+1)*bandHeight;
+          const points=[
+            [cx+outwardX*outer-tangentX*CIRCLE_R,cy+outwardY*outer-tangentY*CIRCLE_R],
+            [cx+outwardX*outer+tangentX*CIRCLE_R,cy+outwardY*outer+tangentY*CIRCLE_R],
+            [cx+outwardX*inner+tangentX*CIRCLE_R,cy+outwardY*inner+tangentY*CIRCLE_R],
+            [cx+outwardX*inner-tangentX*CIRCLE_R,cy+outwardY*inner-tangentY*CIRCLE_R]
+          ];
+          const band=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+          band.setAttribute('points',points.map(point=>point.map(value=>value.toFixed(3)).join(',')).join(' '));
+          band.setAttribute('fill',entry.color);band.setAttribute('fill-opacity','0.62');
+          band.setAttribute('clip-path',`url(#${clipId})`);
           playbackDotsContainer.appendChild(band);
         });
       });
@@ -4676,7 +4933,7 @@
       if(!isPlaying)return;
       isPlaying=false;$('playButton').textContent='▶';$('playButton').title='Play';$('playButton').setAttribute('aria-label','Play');
       if(playbackTimer){clearInterval(playbackTimer);playbackTimer=null;}
-      if(playbackDotsContainer)playbackDotsContainer.innerHTML='';
+      showPlayingDots(playheadBeat);
       updateKeyboardHighlights(-1);
       activeOscillators.forEach(osc=>{try{osc.stop();}catch(e){}});activeOscillators.clear();
     }
@@ -4890,6 +5147,7 @@
       refreshToolbarToggleButtons();
       song.chords.forEach(c=>{if(!(Number(c.duration)>0))c.duration=song.beatsPerBar;});
       selectedTrackId=song.tracks.find(t=>t.id===data.selectedTrackId)?.id || song.tracks.find(t=>t.type==='melody')?.id || song.tracks.find(t=>t.type!=='chords')?.id || song.tracks[0]?.id;selectedNotes.clear();selectedChords.clear();selectedScales.clear();
+      revealChordTrackForEditing(selectedTrack());
       renderTimeline();setPlayhead(0);setInputCursorBeat(inputCursorBeat);jumpPlayheadTo(0,false);setPlayhead(Number.isFinite(Number(data.playheadBeat))?Number(data.playheadBeat):0,false);setInputCursorBeat(inputCursorBeat);updateIndicatedChord();updatePlayerWheelReadout();commitHistory();$('playerStatus').textContent=`Loaded ${filename}.`;
       void restoreProjectSoundfonts(data.soundfonts||{});
     }
