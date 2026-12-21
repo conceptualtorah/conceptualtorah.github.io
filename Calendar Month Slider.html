@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- Version 51 -->
+<!-- Version 55 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hebrew Calendar Month Slider</title>
+<title>Hebrew Month Slider</title>
 <style>
 :root{font-family:Arial,'Noto Sans Hebrew',sans-serif;color:#1b3042;background:#f0f4f8}
 *{box-sizing:border-box}
@@ -180,7 +180,7 @@ h1#mainTitle{margin-bottom:2px;text-align:center;justify-content:center}
 .grid-lines>div.shabbat{background:rgba(233,238,251,.35)}
 
 .months{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;position:relative;z-index:1}
-.month{display:grid;grid-template-columns:82px minmax(0,1fr);flex:0 0 calc(100% / 13);min-height:0;max-height:none;padding:3px 0;border-bottom:1px solid #c9d5e1;transition:flex-basis .36s ease-in-out,opacity .36s ease-in-out,padding .36s ease-in-out,border-color .36s ease-in-out;position:relative}
+.month{display:grid;grid-template-columns:82px minmax(0,1fr);flex:0 0 calc(100% / 14);min-height:0;max-height:none;padding:3px 0;border-bottom:1px solid #c9d5e1;transition:flex-basis .36s ease-in-out,opacity .36s ease-in-out,padding .36s ease-in-out,border-color .36s ease-in-out;position:relative}
 .month.hidden{flex-basis:0!important;min-height:0!important;opacity:0;padding-top:0;padding-bottom:0;border-bottom-color:transparent;overflow:hidden;pointer-events:none}
 .month:not(.hidden){overflow:hidden}
 .month-name{display:flex;align-items:center;justify-content:flex-start;padding:0 6px;font-size:13px;font-weight:bold;white-space:nowrap;background:white;position:relative;z-index:2}
@@ -277,7 +277,6 @@ body.lang-he .type-words-split{display:block}
   align-items:center;
   justify-content:center;
   line-height:1;
-  transition:top .36s ease-in-out;
 }
 .leap-toggle.add{
   border:1px dashed #b2a65a;
@@ -336,12 +335,12 @@ body.lang-he .leap-toggle{
 
 
 
-/* Parsha railway overlay: inactive unless Show Parshas is enabled. */
-#months.extended-months{--display-month-count:14;padding-bottom:15px}
-#months.extended-months .month:not(.hidden){flex-basis:calc(100% / var(--display-month-count))}
+/* Fourteen fixed month-row slots are reserved from startup:
+   thirteen regular month rows (including collapsible Adar I) plus the
+   trailing Tishrei. Revealing either row shifts later rows without resizing
+   the other month rows. */
 #months #m13{display:grid}
 #months #m13.hidden{border-bottom-width:0}
-#months.extended-months #m13{flex-basis:calc(100% / var(--display-month-count));}
 .align-actions{display:grid;grid-template-columns:1fr;gap:5px}
 .align-actions button{width:100%;padding:8px 6px;border:1px solid #9db9d0;background:#e8f3fb;border-radius:7px;cursor:pointer;font-weight:bold;font-size:12px;color:#1b3042}
 .align-actions button:hover{background:#dcecf8}
@@ -689,20 +688,21 @@ function highlightHeLetter(word, letter){
 function render(){
   renderMatrix();
   renderScopeToggle();
-  if(!secondTishreiManual)secondTishreiStart=(starts[0]+yearLength())%7;
+  // Keep the trailing Tishrei's weekday independent of whether Adar I is
+  // present. It is initialized/updated only by explicit month alignment or
+  // by the user's own adjustment, not recalculated from the year's length
+  // on every render.
 
   const monthsEl=document.getElementById('months');
   const list=active();
   const lastMonth=list[list.length-1];
   const elulNextWeekday=modulo7(starts[lastMonth]+monthLength(lastMonth));
   const bottomTishreiMisaligned=elulNextWeekday!==modulo7(secondTishreiStart);
-  // The extra Tishrei is part of Parsha mode, and is also exposed in ordinary
-  // calendar mode whenever it is not aligned with the preceding Elul so it can
-  // be moved into place and validated independently.
-  bottomTishreiVisible=showParshas||bottomTishreiMisaligned;
+  // The trailing Tishrei belongs exclusively to Parsha mode. Its row has a
+  // permanently reserved slot, so showing it never changes the height of
+  // any other month row.
+  bottomTishreiVisible=showParshas;
   monthsEl.classList.toggle('parsha-mode',showParshas);
-  monthsEl.classList.toggle('extended-months',bottomTishreiVisible);
-  monthsEl.style.setProperty('--display-month-count',String(list.length+(bottomTishreiVisible?1:0)));
 
   document.querySelectorAll('.month').forEach(el=>{
     const idx=+el.dataset.i;
@@ -780,7 +780,7 @@ function render(){
   }
 
   const rowsMismatch=list.slice(0,-1).some((i,j)=>(starts[i]+monthLength(i))%7!==starts[list[j+1]]%7);
-  const nextTishreiMismatch=(starts[lastMonth]+monthLength(lastMonth))%7!==secondTishreiStart%7;
+  const nextTishreiMismatch=showParshas&&(starts[lastMonth]+monthLength(lastMonth))%7!==secondTishreiStart%7;
   const mismatch=rowsMismatch||nextTishreiMismatch;
   const nextWd=(wd+yearLength())%7,badStart=!allowed.includes(wd),badNext=!allowed.includes(nextWd);
   let validYear=!badStart&&!badNext&&!mismatch;
@@ -932,7 +932,147 @@ function formatSlotDate(slot){
   return `${monthName(slot.monthIndex)} ${slot.day}`;
 }
 
-function validateParshaSchedule(slots,readings,consumed,positions,offsets,expected,flags){
+// Every possible double portion has a calendar-based condition.  These
+// explanations describe the actual factor that determines the pairing;
+// they are not warnings merely because a choice differs from a preset.
+function parshaPairRuleExplanation(pair,shouldCombine,flags){
+  const autumnCount=flags.autumnSlots.length;
+  const rhThursday=flags.rhWeekday===4;
+  const pesach8OnShabbat=flags.pesach8Saturday;
+  const shavuos2OnShabbat=flags.shavuos2Saturday;
+  const pesach1Sunday=flags.pesach1Sunday;
+  const vakehilException=!leap&&rhThursday&&pesach1Sunday;
+
+  switch(pair.first){
+    case 21: // Vayakhel-Pekudei
+      if(shouldCombine){
+        return languageText(
+          leap
+            ? 'Vayakhel and Pekudei must remain separate in a leap year because the additional month supplies the extra Shabbat reading opportunities. This combination is used in common years.'
+            : 'Vayakhel and Pekudei must be combined: this is a common year, and it is not the exceptional pattern in which Rosh Hashanah falls on Thursday and Pesach begins on Sunday.',
+          leap
+            ? 'ויקהל ופקודי נשארות נפרדות בשנה מעוברת: החודש הנוסף מספק שבתות קריאה נוספות. זהו אחד מארבעת החיבורים המוקדמים הנוהגים בשנה פשוטה.'
+            : 'זוהי שנה פשוטה, ואין כאן החריג שבו ראש השנה חל ביום חמישי ופסח מתחיל ביום ראשון. לכן ויקהל ופקודי מחוברות במסגרת ההתאמות של שנה פשוטה.'
+        );
+      }
+      if(leap){
+        return languageText(
+          'Vayakhel and Pekudei must remain separate in a leap year. The added month supplies four or five additional Shabbat reading opportunities, so this common-year combination is not used.',
+          'ויקהל ופקודי נשארות נפרדות בשנה מעוברת. החודש הנוסף מספק ארבע או חמש שבתות קריאה נוספות, ולכן חיבור זה, הנוהג בשנה פשוטה, אינו נדרש.'
+        );
+      }
+      return languageText(
+        vakehilException
+          ? 'Vayakhel and Pekudei must remain separate because Rosh Hashanah falls on Thursday and Pesach begins on Sunday. In this exceptional common-year arrangement, the late-year Matot-Masei combination provides the needed adjustment instead.'
+          : 'Vayakhel and Pekudei are one of the four early combinations used in common years. This year does not have the Thursday-Rosh-Hashanah / Sunday-Pesach exception, so they must be combined.',
+        vakehilException
+          ? 'ויקהל ופקודי צריכות להישאר נפרדות משום שראש השנה חל ביום חמישי ופסח מתחיל ביום ראשון. בסידור חריג זה של שנה פשוטה, ההתאמה הנדרשת נעשית בחיבור מטות־מסעי בסוף השנה.'
+          : 'ויקהל ופקודי הן אחת מארבע הפרשות המתחברות בשנה פשוטה. השנה אינה עומדת בחריג של ראש השנה ביום חמישי ופסח ביום ראשון, ולכן יש לחברן.'
+      );
+
+    case 26: // Tazria-Metzora
+      return shouldCombine
+        ? languageText(
+            'Tazria and Metzora must be combined in a common year. This is one of the four early combinations that make room in the shorter annual reading cycle while preserving the required readings before Shavuos.',
+            'תזריע ומצורע הן אחת מארבע הפרשות המתחברות בשנה פשוטה כדי לפנות מקום במחזור הקריאה הקצר יותר, תוך שמירה על הקריאות שלפני שבועות. בשנה מעוברת הן נפרדות.'
+          )
+        : languageText(
+            'Tazria and Metzora must remain separate in a leap year because the additional month supplies the extra Shabbat reading opportunities that are absent in a common year.',
+            'תזריע ומצורע נשארות נפרדות בשנה מעוברת. החודש הנוסף מספק את שבתות הקריאה הנוספות שאינן קיימות בשנה פשוטה.'
+          );
+
+    case 28: // Acharei Mot-Kedoshim
+      return shouldCombine
+        ? languageText(
+            'Acharei Mot and Kedoshim must be combined in a common year. This is one of the four early combinations that make room in the shorter annual reading cycle while preserving the required readings before Shavuos.',
+            'אחרי מות וקדושים הן אחת מארבע הפרשות המתחברות בשנה פשוטה כדי לפנות מקום במחזור הקריאה הקצר יותר, תוך שמירה על הקריאות שלפני שבועות. בשנה מעוברת הן נפרדות.'
+          )
+        : languageText(
+            'Acharei Mot and Kedoshim must remain separate in a leap year because the additional month supplies the extra Shabbat reading opportunities that are absent in a common year.',
+            'אחרי מות וקדושים נשארות נפרדות בשנה מעוברת. החודש הנוסף מספק את שבתות הקריאה הנוספות שאינן קיימות בשנה פשוטה.'
+          );
+
+    case 31: // Behar-Bechukosai
+      if(shouldCombine){
+        if(pesach8OnShabbat&&!eretzYisrael){
+          return languageText(
+            'Behar and Bechukosai must be combined because Acharon Shel Pesach falls on Shabbat in Chutz La’aretz. Its festival reading replaces the weekly reading there, so this combination makes up that lost reading opportunity. In Eretz Yisrael that day is a regular Shabbat reading.',
+            'אחרון של פסח חל בשבת בחוץ לארץ. קריאת החג מחליפה שם את קריאת פרשת השבוע, ולכן בהר ובחוקותי מתחברות כדי להשלים את קריאת השבוע שאבדה. בארץ ישראל זהו יום שבת רגיל לקריאת פרשת השבוע.'
+          );
+        }
+        return languageText(
+          'Behar and Bechukosai must be combined in a common year. This is one of the four early combinations used to make room in the shorter annual reading cycle while preserving the required readings before Shavuos.',
+          'בהר ובחוקותי הן אחת מארבע הפרשות המתחברות בשנה פשוטה כדי לפנות מקום במחזור הקריאה הקצר יותר, תוך שמירה על הקריאות הנדרשות לפני שבועות.'
+        );
+      }
+      if(leap){
+        return languageText(
+          'Behar and Bechukosai must remain separate in a leap year because the additional month supplies the extra Shabbat reading opportunities needed by the longer year.',
+          'בהר ובחוקותי נשארות נפרדות בשנה מעוברת, משום שהחודש הנוסף מספק את שבתות הקריאה הנוספות הנחוצות לשנה הארוכה.'
+        );
+      }
+      return languageText(
+        'Behar and Bechukosai must remain separate in Eretz Yisrael because Acharon Shel Pesach falls on Shabbat. Since that day is not a festival reading in Israel, the weekly reading is not displaced. Chutz La’aretz has a festival reading that day and combines them.',
+        'אחרון של פסח חל בשבת בארץ ישראל. מכיוון שאין זה יום קריאת חג בארץ, קריאת פרשת השבוע אינה נדחית, ולכן בהר ובחוקותי נשארות נפרדות. בחוץ לארץ יש באותו יום קריאת חג והן מתחברות.'
+      );
+
+    case 38: // Chukat-Balak
+      if(shouldCombine){
+        return languageText(
+          'Chukat and Balak must be combined because the second day of Shavuos falls on Shabbat in Chutz La’aretz. The festival reading displaces the weekly reading there, so this combination makes up the missing Shabbat reading. This pairing is not used in Eretz Yisrael.',
+          'חוקת ובלק צריכות להתחבר משום שהיום השני של שבועות חל בשבת בחוץ לארץ. קריאת החג דוחה שם את קריאת פרשת השבוע, ולכן חיבור זה משלים את קריאת השבת החסרה. חיבור זה אינו נוהג בארץ ישראל.'
+        );
+      }
+      if(eretzYisrael){
+        return languageText(
+          'Chukat and Balak must remain separate in Eretz Yisrael. This combination is used only in Chutz La’aretz when the second day of Shavuos falls on Shabbat, displacing the weekly reading.',
+          'חוקת ובלק מתחברות רק בחוץ לארץ כאשר היום השני של שבועות חל בשבת. בארץ ישראל אין קריאת חג ביום השני, ולכן הפרשות נשארות נפרדות.'
+        );
+      }
+      return languageText(
+        'Chukat and Balak must remain separate because the second day of Shavuos does not fall on Shabbat this year. No weekly reading is displaced by the extra festival day.',
+        'היום השני של שבועות אינו חל בשבת השנה, ולכן אין קריאת פרשת שבוע שנדחית בגלל יום החג הנוסף. משום כך חוקת ובלק נשארות נפרדות.'
+      );
+
+    case 41: // Matot-Masei
+      if(shouldCombine){
+        return languageText(
+          'Matot and Masei must be combined as the usual late-year combination. They are separated only when a leap-year configuration supplies an extra Shabbat reading opportunity: Rosh Hashanah on Thursday, or (in Eretz Yisrael) Acharon Shel Pesach on Shabbat. Neither exception applies.',
+          'מטות ומסעי הן החיבור המקובל בסוף השנה. מפרידים ביניהן רק כאשר בשנה מעוברת נוצרה שבת קריאה נוספת: ראש השנה ביום חמישי, או (בארץ ישראל) אחרון של פסח בשבת. אף אחד מהחריגים אינו מתקיים, ולכן הן מתחברות.'
+        );
+      }
+      if(leap&&rhThursday){
+        return languageText(
+          'Matot and Masei must remain separate because Rosh Hashanah falls on Thursday in a leap year. Adar I therefore contains five Shabbatot instead of four, providing an extra weekly reading opportunity.',
+          'ראש השנה חל ביום חמישי בשנה מעוברת. לכן באדר א׳ יש חמש שבתות במקום ארבע, ונוצרת שבת קריאה נוספת; מטות ומסעי נקראות בנפרד.'
+        );
+      }
+      if(leap&&eretzYisrael&&pesach8OnShabbat){
+        return languageText(
+          'Matot and Masei must remain separate because Acharon Shel Pesach falls on Shabbat in Eretz Yisrael. Israel reads the regular weekly portion that day, while Chutz La’aretz has a festival reading. This provides an extra reading opportunity in Israel.',
+          'אחרון של פסח חל בשבת בארץ ישראל. בארץ קוראים באותו יום את פרשת השבוע, ואילו בחוץ לארץ קוראים קריאת חג. שבת קריאה נוספת זו מאפשרת להפריד בין מטות למסעי.'
+        );
+      }
+      return languageText(
+        'Matot and Masei must be combined as the usual late-year combination. They may be separated only in the specified leap-year cases that add an extra Shabbat reading opportunity; neither case applies here.',
+        'מטות ומסעי הן החיבור המקובל בסוף השנה. מפרידים ביניהן רק במקרים המוגדרים של שנה מעוברת שבהם מתווספת שבת קריאה; אף אחד מהמקרים אינו מתקיים כאן.'
+      );
+
+    case 50: // Nitzavim-Vayeilech
+      return shouldCombine
+        ? languageText(
+            'Nitzavim and Vayeilech must be combined because only one non-festival Shabbat remains between Rosh Hashanah and Sukkos. Nitzavim must be read before Rosh Hashanah and Haazinu before Sukkos, leaving the remaining Shabbat for Haazinu.',
+            'נצבים וילך צריכות להתחבר משום שנותרה רק שבת אחת שאינה חג בין ראש השנה לסוכות. נצבים צריכה להיקרא לפני ראש השנה והאזינו לפני סוכות, ולכן השבת הנותרת מיועדת להאזינו.'
+          )
+        : languageText(
+            `Nitzavim and Vayeilech must remain separate because there are ${autumnCount} non-festival Shabbatot between Rosh Hashanah and Sukkos. Vayeilech can be read on the first and Haazinu on the last, while Nitzavim remains on the Shabbat before Rosh Hashanah.`,
+            `יש ${autumnCount} שבתות שאינן חג בין ראש השנה לסוכות. אפשר לקרוא וילך בראשונה והאזינו באחרונה, כאשר נצבים נשארת בשבת שלפני ראש השנה; לכן נצבים וילך נפרדות.`
+          );
+  }
+  return languageText('This pairing does not match the calendar conditions for this year.','חיבור זה אינו מתאים לתנאי הלוח של שנה זו.');
+}
+
+function validateParshaSchedule(slots,readings,consumed,positions,offsets,expected,flags,requiredPairStates){
   const errors=[];
   const invalidPortions=new Set();
   const invalidReasons=new Map();
@@ -1015,6 +1155,17 @@ function validateParshaSchedule(slots,readings,consumed,positions,offsets,expect
     return {errors,invalidPortions,invalidReasons,emptyStopExplanation,missingPortionsExplanation};
   }
 
+  // Enforce the actual calendar condition for each possible double portion.
+  // A pair is flagged only when its own rule requires the opposite state;
+  // simple over/under-capacity remains reported separately below.
+  for(const pair of parshaPairs){
+    const requiredCombined=Boolean(requiredPairStates[pair.first]);
+    const isCombined=Boolean(parshaPairState[pair.first]);
+    if(isCombined===requiredCombined)continue;
+    markInvalid(pair.first,pair.second);
+    addError(parshaPairRuleExplanation(pair,requiredCombined,flags),[pair.first,pair.second]);
+  }
+
   if(consumed<totalPortions){
     const missingCount=totalPortions-consumed;
     const firstMissing=parshaNamesEn[consumed];
@@ -1093,7 +1244,7 @@ function renderParshaOverlay(){
   const expected=expectedMonthStarts();
   const {slots,offsets}=buildParshaSlots(actualMonthStarts());
   const standardSlots=buildParshaSlots(expected).slots;
-  const {flags}=standardParshaPairs(expected,standardSlots);
+  const {pairs:requiredPairStates,flags}=standardParshaPairs(expected,standardSlots);
   // Rendering, moving months, changing language, and changing calendar
   // settings must never silently realign parshiyos. Missing pair choices
   // default to separate; the dedicated button below is the sole auto-align.
@@ -1102,7 +1253,7 @@ function renderParshaOverlay(){
   }
   const schedule=buildParshaReadings(slots);
   const positions=positionForPortion(schedule.readings);
-  const validation=validateParshaSchedule(slots,schedule.readings,schedule.consumed,positions,offsets,expected,flags);
+  const validation=validateParshaSchedule(slots,schedule.readings,schedule.consumed,positions,offsets,expected,flags,requiredPairStates);
   const {errors,invalidPortions,invalidReasons,emptyStopExplanation,missingPortionsExplanation}=validation;
 
   const cal=document.querySelector('.calendar');
@@ -1380,9 +1531,20 @@ function renderLeapToggle(){
   const xOffset=lang==='en'?-10:0;
   btn.style.left=`${sundayLineX-monthsRect.left+xOffset}px`;
 
-  const rowPos=leap?5.5:5;
-  const visibleMonthCount=bottomTishreiVisible?active().length+1:13;
-  btn.style.top=`${(rowPos/visibleMonthCount)*monthsRect.height}px`;
+  // Anchor the control to the actual month rows. The fixed fourteen-slot
+  // layout preserves its position as Adar I or the trailing Tishrei appears.
+  // In a leap year the control belongs at the centre of Adar I; in a common
+  // year it belongs on the divider between Shevat and Adar.
+  let targetY;
+  if(leap){
+    const adarIRect=document.getElementById('m5').getBoundingClientRect();
+    targetY=(adarIRect.top+adarIRect.bottom)/2;
+  }else{
+    const shevatRect=document.getElementById('m4').getBoundingClientRect();
+    const adarRect=document.getElementById('m6').getBoundingClientRect();
+    targetY=(shevatRect.bottom+adarRect.top)/2;
+  }
+  btn.style.top=`${targetY-monthsRect.top}px`;
 
   if(leap){
     btn.className='leap-toggle remove';
@@ -1780,17 +1942,21 @@ function make(){
   let overlayAnimationFrame=0;
   const refreshOverlayDuringMonthSlide=()=>{
     overlayAnimationFrame=0;
+    // Keep the Adar control centred on the moving Adar row (or its collapsed
+    // divider) even when the overlay is switched off.
+    renderLeapToggle();
     if(showParshas)renderParshaOverlay();
     if(movingMonthRows.size)overlayAnimationFrame=requestAnimationFrame(refreshOverlayDuringMonthSlide);
   };
   const handleMonthTransitionStart=e=>{
     if(e.propertyName!=='flex-basis'||!e.target.classList.contains('month'))return;
     movingMonthRows.add(e.target);
-    if(showParshas&&!overlayAnimationFrame)overlayAnimationFrame=requestAnimationFrame(refreshOverlayDuringMonthSlide);
+    if(!overlayAnimationFrame)overlayAnimationFrame=requestAnimationFrame(refreshOverlayDuringMonthSlide);
   };
   const handleMonthTransitionEnd=e=>{
     if(e.propertyName!=='flex-basis'||!e.target.classList.contains('month'))return;
     movingMonthRows.delete(e.target);
+    renderLeapToggle();
     if(showParshas)renderParshaOverlay();
     if(!movingMonthRows.size&&overlayAnimationFrame){
       cancelAnimationFrame(overlayAnimationFrame);
