@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- Version 55 -->
+<!-- Version 71 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hebrew Month Slider</title>
 <style>
@@ -185,6 +185,10 @@ h1#mainTitle{margin-bottom:2px;text-align:center;justify-content:center}
 .month:not(.hidden){overflow:hidden}
 .month-name{display:flex;align-items:center;justify-content:flex-start;padding:0 6px;font-size:13px;font-weight:bold;white-space:nowrap;background:white;position:relative;z-index:2}
 .month-name .mark{color:#c13742;margin-left:3px}
+#m13 .month-name{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;line-height:1.05;white-space:normal}
+#m13 .month-subname{font-size:8px;font-weight:normal;color:#687d8c;line-height:1}
+body.lang-he #m13 .month-name{align-items:flex-end}
+@media(max-width:850px){#m13 .month-subname{font-size:7px}}
 
 .track{position:relative;min-width:0;border-radius:5px;touch-action:none;user-select:none;cursor:grab;direction:ltr}
 .track:active{cursor:grabbing}
@@ -337,8 +341,7 @@ body.lang-he .leap-toggle{
 
 /* Fourteen fixed month-row slots are reserved from startup:
    thirteen regular month rows (including collapsible Adar I) plus the
-   trailing Tishrei. Revealing either row shifts later rows without resizing
-   the other month rows. */
+   always-visible trailing Tishrei for the next year. */
 #months #m13{display:grid}
 #months #m13.hidden{border-bottom-width:0}
 .align-actions{display:grid;grid-template-columns:1fr;gap:5px}
@@ -354,7 +357,10 @@ body.lang-he .leap-toggle{
 .parsha-pair-outline{stroke:#71899b;stroke-width:11;stroke-linecap:round;fill:none;opacity:.9}
 .parsha-pair-link{stroke:#276b9d;stroke-width:7;stroke-linecap:round;fill:none}
 .parsha-line-missing{pointer-events:stroke;cursor:help}
-.parsha-stop{pointer-events:auto;cursor:pointer;transition:transform .28s ease,opacity .28s ease;transform-box:fill-box;transform-origin:center}
+.parsha-stop{pointer-events:auto;cursor:pointer;transform-box:fill-box;transform-origin:center}
+.parsha-transition-ghost{pointer-events:none!important;cursor:default!important;}
+.parsha-stop-layer{pointer-events:none}
+.parsha-stop-layer .parsha-stop[role=button]{pointer-events:auto}
 .parsha-stop circle{fill:#fff;stroke:#315e7d;stroke-width:2.2}
 .parsha-stop .parsha-sign{font-size:12px;font-weight:bold;fill:#a94b37;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .parsha-stop .parsha-label{font-family:Arial,'Noto Sans Hebrew',sans-serif;font-size:8px;font-weight:700;fill:#1b3042;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
@@ -483,7 +489,9 @@ const parshaNamesHe=[
   'בהעלותך','שלח','קרח','חקת','בלק','פינחס','מטות','מסעי','דברים','ואתחנן','עקב','ראה',
   'שופטים','כי תצא','כי תבוא','נצבים','וילך','האזינו','וזאת הברכה'
 ];
-const weeklyParshaCount=53;
+// The annual cycle contains 54 parshas; Vezos Haberachah is assigned to Simchas Torah.
+const annualParshaCount=parshaNamesEn.length;
+const shabbatReadingCount=annualParshaCount-1;
 const parshaPairs=[
   {first:21,second:22}, {first:26,second:27}, {first:28,second:29},
   {first:31,second:32}, {first:38,second:39}, {first:41,second:42}, {first:50,second:51}
@@ -503,6 +511,7 @@ let bottomTishreiVisible=false;
 // applies the standard pair configuration for the current calendar.
 let parshaPairState=Object.fromEntries(parshaPairs.map(p=>[p.first,false]));
 let parshaAnimationLock=false;
+let pendingParshaAnimation=null;
 
 function monthLength(i){
   if(i===13)return 30;
@@ -698,10 +707,9 @@ function render(){
   const lastMonth=list[list.length-1];
   const elulNextWeekday=modulo7(starts[lastMonth]+monthLength(lastMonth));
   const bottomTishreiMisaligned=elulNextWeekday!==modulo7(secondTishreiStart);
-  // The trailing Tishrei belongs exclusively to Parsha mode. Its row has a
-  // permanently reserved slot, so showing it never changes the height of
-  // any other month row.
-  bottomTishreiVisible=showParshas;
+  // The trailing Tishrei is always displayed as the first month of the next year.
+  // The parsha overlay itself remains controlled independently by showParshas.
+  bottomTishreiVisible=true;
   monthsEl.classList.toggle('parsha-mode',showParshas);
 
   document.querySelectorAll('.month').forEach(el=>{
@@ -709,7 +717,10 @@ function render(){
     el.classList.toggle('hidden',(!leap&&idx===5)||(idx===13&&!bottomTishreiVisible));
     el.classList.toggle('month-misaligned',idx===13&&bottomTishreiMisaligned);
     el.classList.toggle('leap',leap);
-    if(idx===13)el.querySelector('.month-name span').textContent=lang==='en'?'Tishrei':'תשרי';
+    if(idx===13){
+      el.querySelector('.month-label').textContent=lang==='en'?'Tishrei':'תשרי';
+      el.querySelector('.month-subname').textContent=lang==='en'?'(Next year)':'(השנה הבאה)';
+    }
     else if(idx===6)el.querySelector('.month-name span').textContent=lang==='en'?(leap?'Adar II':'Adar'):(leap?'אדר ב׳':'אדר');
     else el.querySelector('.month-name span').textContent=lang==='en'?namesEn[idx]:namesHe[idx];
   });
@@ -780,7 +791,7 @@ function render(){
   }
 
   const rowsMismatch=list.slice(0,-1).some((i,j)=>(starts[i]+monthLength(i))%7!==starts[list[j+1]]%7);
-  const nextTishreiMismatch=showParshas&&(starts[lastMonth]+monthLength(lastMonth))%7!==secondTishreiStart%7;
+  const nextTishreiMismatch=(starts[lastMonth]+monthLength(lastMonth))%7!==secondTishreiStart%7;
   const mismatch=rowsMismatch||nextTishreiMismatch;
   const nextWd=(wd+yearLength())%7,badStart=!allowed.includes(wd),badNext=!allowed.includes(nextWd);
   let validYear=!badStart&&!badNext&&!mismatch;
@@ -895,7 +906,7 @@ function buildParshaReadings(slots){
   const readings=[];
   let portion=0;
   for(const slot of slots){
-    if(portion>=weeklyParshaCount){
+    if(portion>=shabbatReadingCount){
       readings.push({slot,empty:true});
       continue;
     }
@@ -918,7 +929,7 @@ function buildParshaReadings(slots){
 }
 
 function positionForPortion(readings){
-  const result=Array(weeklyParshaCount).fill(null);
+  const result=Array(shabbatReadingCount).fill(null);
   for(const r of readings){
     if(r.empty)continue;
     result[r.first]=r.slot;
@@ -1072,80 +1083,36 @@ function parshaPairRuleExplanation(pair,shouldCombine,flags){
   return languageText('This pairing does not match the calendar conditions for this year.','חיבור זה אינו מתאים לתנאי הלוח של שנה זו.');
 }
 
-function validateParshaSchedule(slots,readings,consumed,positions,offsets,expected,flags,requiredPairStates){
+function validateParshaSchedule(slots,readings,consumed,positions,offsets,expected,flags,standardPairs){
   const errors=[];
   const invalidPortions=new Set();
   const invalidReasons=new Map();
   let emptyStopExplanation='';
   let missingPortionsExplanation='';
+
   const addError=(message,indices=[])=>{
     errors.push(message);
     for(const i of indices){
-      if(!Number.isInteger(i)||i<0||i>=weeklyParshaCount)continue;
+      if(!Number.isInteger(i)||i<0||i>=shabbatReadingCount)continue;
       const existing=invalidReasons.get(i)||[];
       existing.push(message);
       invalidReasons.set(i,existing);
     }
   };
-  const markInvalid=(...indices)=>indices.forEach(i=>{if(Number.isInteger(i)&&i>=0&&i<weeklyParshaCount)invalidPortions.add(i)});
+  const markInvalid=(...indices)=>indices.forEach(i=>{
+    if(Number.isInteger(i)&&i>=0&&i<shabbatReadingCount)invalidPortions.add(i);
+  });
+
   const usedSlots=readings.filter(r=>!r.empty).length;
-  const totalPortions=weeklyParshaCount;
   const yearDays=yearLength();
   const shavuosDay=offsets[9]+5;
-  const avIndex=11;
-  const tishaBAv=offsets[avIndex]+8;
+  const tishaBAv=offsets[11]+8;
   const rhNext=yearDays;
   const firstAfterTisha=slots.find(s=>s.absoluteDay>tishaBAv);
   const lastBeforeRH=[...slots].reverse().find(s=>s.absoluteDay<rhNext);
   const dayOf=index=>positions[index]?.absoluteDay??null;
-  const autumn=slots.filter(s=>s.absoluteDay>=yearDays&&s.absoluteDay<yearDays+14);
-  const lastAutumn=autumn[autumn.length-1];
-  const firstAutumn=autumn[0];
 
-  // The final regular Shabbat before Pesach has a required reading.
-  // This is a calendar checkpoint, not merely a preset pairing pattern.
-  const pesachStart=offsets[7]+14;
-  const shabbatBeforePesach=[...slots].reverse().find(s=>s.absoluteDay<pesachStart);
-  const requiredPrePesach= !leap ? 24 : (flags.rhWeekday===4 ? 28 : 27);
-  const readingBeforePesach=shabbatBeforePesach
-    ?readings.find(r=>!r.empty&&r.slot.absoluteDay===shabbatBeforePesach.absoluteDay)
-    :null;
-  if(!shabbatBeforePesach || dayOf(requiredPrePesach)!==shabbatBeforePesach.absoluteDay){
-    markInvalid(requiredPrePesach);
-    if(readingBeforePesach&&!readingBeforePesach.empty){
-      markInvalid(readingBeforePesach.first);
-      if(readingBeforePesach.second!==undefined)markInvalid(readingBeforePesach.second);
-    }
-    const expectedName=parshaName(requiredPrePesach);
-    const actualName=readingBeforePesach
-      ?(readingBeforePesach.second!==undefined
-        ?`${parshaName(readingBeforePesach.first)}/${parshaName(readingBeforePesach.second)}`
-        :parshaName(readingBeforePesach.first))
-      :languageText('no regular parsha reading','אין פרשה');
-    let reasonEn='',reasonHe='';
-    if(requiredPrePesach===24){
-      reasonEn='Tzav discusses the purifying of vessels used for sacrificial meat; the halachic connection to Pesach is that the laws of kashering chametz vessels are learned from the laws of sacred food (Biur Halacha 428:4).';
-      reasonHe='פרשת צו עוסקת בהכשרת כלים ששימשו לבשר קדשים; הקשר לפסח הוא שדיני הכשרת כלי חמץ נלמדים מדיני קדשים (ביאור הלכה תכ״ח:ד׳).';
-    }else if(requiredPrePesach===27){
-      reasonEn='Metzora includes the instruction to break an earthenware vessel. Biur Halacha 428:4 connects this passage to the laws of kashering vessels before Pesach.';
-      reasonHe='בפרשת מצורע נאמר שיש לשבור כלי חרס. ביאור הלכה תכ״ח:ד׳ מקשר עניין זה לדיני הכשרת כלים לפני פסח.';
-    }else{
-      reasonEn='In a leap year with Rosh Hashanah on Thursday, the extra Adar has five Shabbat reading opportunities. This advances the cycle by one additional portion before Pesach, placing Acharei Mot here.';
-      reasonHe='בשנה מעוברת שראש השנה חל ביום חמישי, באדר הנוסף יש חמש שבתות קריאה. הדבר מקדם את מחזור הקריאה בפרשה נוספת לפני פסח, ולכן אחרי מות נקראת כאן.';
-    }
-    const affectedPrePesach=[requiredPrePesach];
-    if(readingBeforePesach&&!readingBeforePesach.empty){
-      affectedPrePesach.push(readingBeforePesach.first);
-      if(readingBeforePesach.second!==undefined)affectedPrePesach.push(readingBeforePesach.second);
-    }
-    addError(languageText(
-      `The Shabbat immediately before Pesach must be ${expectedName}; it is currently ${actualName}. ${reasonEn}`,
-      `בשבת הסמוכה שלפני פסח יש לקרוא ${expectedName}; כרגע נקראת ${actualName}. ${reasonHe}`
-    ),affectedPrePesach);
-  }
-
-  // Month-to-month alignment is reported only in the original calendar warning area.
-
+  // Reject an impossible calendar before testing its parsha schedule.
   const chanukahStart=modulo7(expected[2]+24);
   if(chanukahStart===2){
     addError(languageText(
@@ -1155,82 +1122,142 @@ function validateParshaSchedule(slots,readings,consumed,positions,offsets,expect
     return {errors,invalidPortions,invalidReasons,emptyStopExplanation,missingPortionsExplanation};
   }
 
-  // Enforce the actual calendar condition for each possible double portion.
-  // A pair is flagged only when its own rule requires the opposite state;
-  // simple over/under-capacity remains reported separately below.
-  for(const pair of parshaPairs){
-    const requiredCombined=Boolean(requiredPairStates[pair.first]);
-    const isCombined=Boolean(parshaPairState[pair.first]);
-    if(isCombined===requiredCombined)continue;
-    markInvalid(pair.first,pair.second);
-    addError(parshaPairRuleExplanation(pair,requiredCombined,flags),[pair.first,pair.second]);
+  // Report reading-slot capacity problems, but do not stop validation here.
+  // Calendar checkpoints (for example Va’eschanan after Tisha B’Av and
+  // Nitzavim before Rosh Hashanah) are independent rules and must remain
+  // visible even while the annual cycle has too few or too many readings.
+  const countMismatch=consumed!==shabbatReadingCount||usedSlots!==slots.length;
+  if(countMismatch){
+    if(consumed<shabbatReadingCount){
+      const missingPortions=Array.from({length:shabbatReadingCount},(_,i)=>i)
+        .filter(i=>dayOf(i)===null)
+        .map(i=>parshaName(i));
+      const missingList=missingPortions.join(lang==='he'?'、':', ');
+      missingPortionsExplanation=languageText(
+        `Unassigned parsha${missingPortions.length===1?'':'s'}: ${missingList}.`,
+        `פרשות שלא שובצו: ${missingList}.`
+      );
+      addError(missingPortionsExplanation);
+    }
+    if(usedSlots<slots.length){
+      const emptyCount=slots.length-usedSlots;
+      emptyStopExplanation=languageText(
+        `The 54-parsha annual cycle has already been assigned, leaving ${emptyCount} regular Shabbat(s) before Simchas Torah without a weekly reading.`,
+        `כל חמישים וארבע הפרשיות במחזור השנתי כבר שובצו, ולכן נותרו ${emptyCount} שבתות רגילות לפני שמחת תורה ללא קריאת פרשת שבוע.`
+      );
+      addError(languageText(
+        `The 54-parsha annual cycle leaves ${emptyCount} regular Shabbat(s) before Simchas Torah without a weekly reading. Red circles mark those unassigned Shabbatot.`,
+        `מחזור חמישים וארבע הפרשיות משאיר ${emptyCount} שבתות רגילות לפני שמחת תורה ללא קריאת פרשת שבוע. העיגולים האדומים מסמנים את השבתות האלה.`
+      ));
+    }
   }
 
-  if(consumed<totalPortions){
-    const missingCount=totalPortions-consumed;
-    const firstMissing=parshaNamesEn[consumed];
-    const firstMissingHe=parshaNamesHe[consumed];
-    missingPortionsExplanation=languageText(
-      `There are not enough available non-festival Shabbat reading slots to complete the cycle. The final ${missingCount} weekly parsha(s), beginning with ${firstMissing}, have no Shabbat assigned before Simchas Torah.`,
-      `אין מספיק שבתות קריאה שאינן חג כדי להשלים את המחזור. ${missingCount} הפרשות השבועיות האחרונות, החל מ־${firstMissingHe}, אינן משובצות בשבת לפני שמחת תורה.`
+  // This is a direct cause of a lost weekly slot, not merely a preferred
+  // pairing pattern. Explain it even while the missing slot is also reported.
+  if(flags.shavuos2Saturday&&!parshaPairState[38]){
+    const shavuosDisplacement=languageText(
+      'In Chutz La’aretz, the second day of Shavuos (7 Sivan) falls on Shabbat. Its Yom Tov reading replaces the weekly parsha reading, so the calendar has one fewer weekly Shabbat slot. Chukat and Balak must be combined to fit all the parshiyos into the remaining slots.',
+      'בחוץ לארץ, היום השני של שבועות (ז׳ בסיוון) חל בשבת. קריאת יום טוב מחליפה את קריאת פרשת השבוע, ולכן יש בלוח שבת אחת פחות לקריאת פרשה. יש לחבר את חוקת ובלק כדי לשבץ את כל הפרשיות בשבתות שנותרו.'
     );
-    addError(missingPortionsExplanation);
-  }else if(usedSlots<slots.length){
-    const emptyCount=slots.length-usedSlots;
-    emptyStopExplanation=languageText(
-      `No weekly parsha is assigned to this Shabbat. The schedule has already used all ${totalPortions} weekly portions, leaving ${emptyCount} regular Shabbat(s) before Simchas Torah without a reading.`,
-      `לא משובצת פרשת שבוע בשבת זו. כל ${totalPortions} הפרשות כבר שובצו, ולכן נותרו ${emptyCount} שבתות רגילות לפני שמחת תורה ללא קריאה.`
-    );
+    markInvalid(38,39);
+    addError(shavuosDisplacement,[38,39]);
+  }
+
+  // Calendar checkpoints: flag only the parsha whose placement violates
+  // the rule. Do not mark surrounding readings or possible pairing partners.
+  const pesachStart=offsets[7]+14;
+  const shabbatBeforePesach=[...slots].reverse().find(s=>s.absoluteDay<pesachStart);
+  const requiredPrePesach=!leap?24:(flags.rhWeekday===4?28:27);
+  if(!shabbatBeforePesach||dayOf(requiredPrePesach)!==shabbatBeforePesach.absoluteDay){
+    markInvalid(requiredPrePesach);
     addError(languageText(
-      `The final ${emptyCount} regular Shabbat(s) before Simchas Torah have no weekly parsha assigned. Red circles mark those unassigned Shabbatot.`,
-      `${emptyCount} השבתות הרגילות האחרונות לפני שמחת תורה אינן משובצות בפרשת שבוע. עיגולים אדומים מסמנים את השבתות האלה.`
-    ));
+      `${parshaName(requiredPrePesach)} must be read on the Shabbat immediately before Pesach.`,
+      `יש לקרוא את ${parshaName(requiredPrePesach)} בשבת הסמוכה שלפני פסח.`
+    ),[requiredPrePesach]);
   }
 
-  if(dayOf(32)!==null&&dayOf(32)>=shavuosDay){
+  if(dayOf(32)===null||dayOf(32)>=shavuosDay){
     markInvalid(32);
-    addError(languageText('Bechukosai must be read before Shavuos. It is currently scheduled too late.','יש לקרוא את בחוקותי לפני שבועות. כרגע היא משובצת מאוחר מדי.'),[32]);
+    addError(languageText(
+      'Bechukosai must be read before Shavuos. It is not currently in the required position.',
+      'יש לקרוא את בחוקותי לפני שבועות. כרגע היא אינה במיקום הנדרש.'
+    ),[32]);
   }
-  if(dayOf(33)!==null&&dayOf(33)>=shavuosDay){
+  if(dayOf(33)===null||dayOf(33)>=shavuosDay){
     markInvalid(33);
-    addError(languageText('Bamidbar must be read before Shavuos. It is currently scheduled too late.','יש לקרוא את במדבר לפני שבועות. כרגע היא משובצת מאוחר מדי.'),[33]);
-  }
-  if(dayOf(43)!==null&&dayOf(43)>tishaBAv){
-    markInvalid(43);
-    addError(languageText('Devarim must be read before Tisha B’Av. It is currently scheduled after the fast date.','יש לקרוא את דברים לפני תשעה באב. כרגע היא משובצת לאחר יום הצום.'),[43]);
-  }
-  if(dayOf(44)!==null&&(!firstAfterTisha||dayOf(44)!==firstAfterTisha.absoluteDay)){
-    markInvalid(44);
-    addError(languageText('Va’eschanan must be read on the first Shabbat after Tisha B’Av. It is not currently in that position.','יש לקרוא את ואתחנן בשבת הראשונה שלאחר תשעה באב. כרגע היא אינה משובצת במיקום הזה.'),[44]);
-  }
-  if(dayOf(49)!==null&&dayOf(49)>=rhNext){
-    markInvalid(49);
-    addError(languageText('Ki Savo must be read before Rosh Hashanah. It is currently scheduled too late.','יש לקרוא את כי תבוא לפני ראש השנה. כרגע היא משובצת מאוחר מדי.'),[49]);
-  }
-  if(dayOf(50)!==null&&dayOf(50)>=rhNext){
-    markInvalid(50);
-    addError(languageText('Nitzavim must be read before Rosh Hashanah. It is currently scheduled after Rosh Hashanah.','יש לקרוא את נצבים לפני ראש השנה. כרגע היא משובצת לאחר ראש השנה.'),[50]);
-  }
-  if(dayOf(50)!==null&&lastBeforeRH&&dayOf(50)!==lastBeforeRH.absoluteDay){
-    markInvalid(50);
-    addError(languageText('Nitzavim belongs on the Shabbat immediately before Rosh Hashanah.','נצבים צריכה להיקרא בשבת הסמוכה שלפני ראש השנה.'),[50]);
-  }
-  if(dayOf(51)!==null&&autumn.length===2&&dayOf(51)!==firstAutumn.absoluteDay){
-    markInvalid(51);
-    addError(languageText('When there are two non-festival Shabbatot between Rosh Hashanah and Sukkos, Vayeilech is read on the first one and Haazinu on the second.','כאשר יש שתי שבתות שאינן חג בין ראש השנה לסוכות, וילך נקראת בראשונה והאזינו בשנייה.'),[51]);
-  }
-  if(dayOf(52)!==null&&lastAutumn&&dayOf(52)!==lastAutumn.absoluteDay){
-    markInvalid(52);
-    addError(languageText('Haazinu belongs on the final non-festival Shabbat before Sukkos.','האזינו צריכה להיקרא בשבת האחרונה שאינה חג לפני סוכות.'),[52]);
+    addError(languageText(
+      'Bamidbar must be read before Shavuos. It is not currently in the required position.',
+      'יש לקרוא את במדבר לפני שבועות. כרגע היא אינה במיקום הנדרש.'
+    ),[33]);
   }
 
-  // Pair choices are not violations in themselves. When a pairing choice
-  // leaves too few or too many usable Shabbat slots, report the resulting
-  // unassigned portions or Shabbat stops above; do not blame or color the
-  // particular pair that exposed the shortage.
+  // Va’eschanan is the only Tisha B’Av checkpoint; Devarim is not separately flagged.
+  // Haazinu is not checked separately: it is the final weekly parsha, so any
+  // extra trailing Shabbat is already shown as an empty stop, while any missing
+  // tail parshiyos are named by the unassigned-parsha route warning.
+  if(!firstAfterTisha||dayOf(44)!==firstAfterTisha.absoluteDay){
+    markInvalid(44);
+    addError(languageText(
+      'Va’eschanan must be read on the first Shabbat after Tisha B’Av. It is not currently in that position.',
+      'יש לקרוא את ואתחנן בשבת הראשונה שלאחר תשעה באב. כרגע היא אינה משובצת במיקום הזה.'
+    ),[44]);
+  }
+
+  if(dayOf(49)===null||dayOf(49)>=rhNext){
+    markInvalid(49);
+    addError(languageText(
+      'Ki Savo must be read before Rosh Hashanah. It is not currently in the required position.',
+      'יש לקרוא את כי תבוא לפני ראש השנה. כרגע היא אינה במיקום הנדרש.'
+    ),[49]);
+  }
+  if(!lastBeforeRH||dayOf(50)!==lastBeforeRH.absoluteDay){
+    markInvalid(50);
+    addError(languageText(
+      'Nitzavim belongs on the Shabbat immediately before Rosh Hashanah.',
+      'נצבים צריכה להיקרא בשבת הסמוכה שלפני ראש השנה.'
+    ),[50]);
+  }
+  // If any capacity or placement checkpoint fails, do not reveal a pairing
+  // solution. The independent placement checks above have already run, so a
+  // count mismatch can no longer hide unrelated checkpoint failures.
+  // Once the schedule fits and all checkpoints pass, enforce the standard
+  // mainstream pairing pattern so that the schedule has one valid solution.
+  if(errors.length===0){
+    const mismatchedPairs=parshaPairs.filter(p=>
+      Boolean(parshaPairState[p.first])!==Boolean(standardPairs[p.first])
+    );
+    if(mismatchedPairs.length){
+      const marked=mismatchedPairs.flatMap(p=>[p.first,p.second]);
+      markInvalid(...marked);
+
+      let explanation;
+      if(standardPairs[31]===false&&standardPairs[41]===true&&mismatchedPairs.some(p=>p.first===31||p.first===41)){
+        explanation=languageText(
+          'The calendar allows a choice between combining Behar–Bechukosai and combining Matot–Masei. The mainstream minhag is to keep Behar–Bechukosai separate and make the usual late-year combination of Matot–Masei. This preserves the established reading order through the Three Weeks.',
+          'הלוח מאפשר בחירה בין חיבור בהר־בחוקותי לבין חיבור מטות־מסעי. המנהג המקובל הוא להשאיר את בהר־בחוקותי נפרדות ולחבר את מטות־מסעי, כצירוף הרגיל בסוף השנה. כך נשמר סדר הקריאה המקובל בשלושת השבועות.'
+        );
+      }else if(standardPairs[38]===true&&mismatchedPairs.some(p=>p.first===38)){
+        explanation=languageText(
+          'In Chutz La’aretz, when the second day of Shavuos falls on Shabbat, its festival reading replaces the weekly reading. Chukat–Balak is paired to make up that displaced reading.',
+          'בחוץ לארץ, כאשר היום השני של שבועות חל בשבת, קריאת החג מחליפה את קריאת פרשת השבוע. מחברים את חוקת־בלק כדי להשלים את הקריאה שנדחתה.'
+        );
+      }else if(standardPairs[41]===false&&mismatchedPairs.some(p=>p.first===41)){
+        explanation=languageText(
+          'In this leap year, an additional Shabbat reading opportunity allows Matot and Masei to remain separate.',
+          'בשנה מעוברת זו יש שבת קריאה נוספת, ולכן מטות ומסעי נשארות נפרדות.'
+        );
+      }else{
+        explanation=languageText(
+          'The marked pairing(s) do not match the standard reading pattern for this year and location. The 54-parsha cycle must follow that standard pattern.',
+          'החיבורים המסומנים אינם תואמים לסדר הקריאה המקובל לשנה זו ולמקום זה. יש להתאים את מחזור חמישים וארבע הפרשיות לסדר המקובל.'
+        );
+      }
+      addError(explanation,marked);
+    }
+  }
+
   return {errors,invalidPortions,invalidReasons,emptyStopExplanation,missingPortionsExplanation};
 }
-
 function renderParshaOverlay(){
   const overlay=document.getElementById('parshaOverlay');
   const status=document.getElementById('parshaValidity');
@@ -1244,7 +1271,7 @@ function renderParshaOverlay(){
   const expected=expectedMonthStarts();
   const {slots,offsets}=buildParshaSlots(actualMonthStarts());
   const standardSlots=buildParshaSlots(expected).slots;
-  const {pairs:requiredPairStates,flags}=standardParshaPairs(expected,standardSlots);
+  const {pairs:standardPairs,flags}=standardParshaPairs(expected,standardSlots);
   // Rendering, moving months, changing language, and changing calendar
   // settings must never silently realign parshiyos. Missing pair choices
   // default to separate; the dedicated button below is the sole auto-align.
@@ -1253,7 +1280,7 @@ function renderParshaOverlay(){
   }
   const schedule=buildParshaReadings(slots);
   const positions=positionForPortion(schedule.readings);
-  const validation=validateParshaSchedule(slots,schedule.readings,schedule.consumed,positions,offsets,expected,flags,requiredPairStates);
+  const validation=validateParshaSchedule(slots,schedule.readings,schedule.consumed,positions,offsets,expected,flags,standardPairs);
   const {errors,invalidPortions,invalidReasons,emptyStopExplanation,missingPortionsExplanation}=validation;
 
   const cal=document.querySelector('.calendar');
@@ -1268,12 +1295,16 @@ function renderParshaOverlay(){
   overlay.replaceChildren();
   overlay.classList.add('active');
   const ns='http://www.w3.org/2000/svg';
-  const add=(tag,attrs,parent=overlay)=>{
+  let activeLayer=overlay;
+  const add=(tag,attrs,parent=activeLayer)=>{
     const el=document.createElementNS(ns,tag);
     for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));
     parent.append(el);
     return el;
   };
+  const routeLayer=add('g',{class:'parsha-route-layer'});
+  const stopLayer=add('g',{class:'parsha-stop-layer'});
+  activeLayer=routeLayer;
 
   // Parsha lines are drawn as independent horizontal segments, one per month row.
   // They end/fade exactly at the last-day boundary and begin/fade at the
@@ -1285,6 +1316,8 @@ function renderParshaOverlay(){
   const right=trackRect.right-calRect.left;
   const trackWidth=trackRect.width;
   const dayWidth=trackWidth/42;
+  overlay.dataset.dayWidth=String(dayWidth);
+  window.__calendarDayWidth=dayWidth;
   const pointFor=r=>{
     const row=document.getElementById('m'+r.slot.monthIndex);
     const rowRect=row.getBoundingClientRect();
@@ -1310,17 +1343,21 @@ function renderParshaOverlay(){
   let railIndex=0;
   // Short, sharper fades. The fade reaches zero exactly at the month boundary.
   const fadePixels=dayWidth*0.25;
-  const makeRail=(startX,endX,y,fadeIn,fadeOut,isPair=false,missingExplanation='')=>{
+  const makeRail=(startX,endX,y,fadeIn,fadeOut,isPair=false,missingExplanation='',parent=activeLayer)=>{
     if(!Number.isFinite(startX)||!Number.isFinite(endX)||Math.abs(endX-startX)<1)return;
     const distance=Math.abs(endX-startX);
     const fadePct=Math.min(0.45,fadePixels/distance);
     const stops=[];
-    if(fadeIn)stops.push([0,0],[fadePct,1]);
+    // Like the white route, blue pair segments fade fully at every route
+    // boundary. The marker endpoints themselves remain solid; only the
+    // physical month-row edges use these gradient fades.
+    const edgeOpacity=0;
+    if(fadeIn)stops.push([0,edgeOpacity],[fadePct,1]);
     else stops.push([0,1]);
     const fullEnd=fadeOut?1-fadePct:1;
     const lastOffset=stops[stops.length-1][0];
     if(fullEnd>lastOffset+0.0001)stops.push([fullEnd,1]);
-    if(fadeOut)stops.push([1,0]);
+    if(fadeOut)stops.push([1,edgeOpacity]);
     else if(stops[stops.length-1][0]<1)stops.push([1,1]);
 
     const outlineGradientId=`parsha-outline-gradient-${railIndex}`;
@@ -1346,9 +1383,14 @@ function renderParshaOverlay(){
       title.textContent=missingExplanation;
     };
     if(isPair){
-      add('path',{d,class:'parsha-pair-outline','data-line-segment':role,style:`stroke:url(#${outlineGradientId})`});
-      add('path',{d,class:'parsha-pair-link','data-line-segment':role,style:`stroke:url(#${railGradientId})`});
-    }else{
+      const segmentAttrs={
+        'data-line-segment':role,
+        'data-fade-in':fadeIn?'true':'false',
+        'data-fade-out':fadeOut?'true':'false'
+      };
+      add('path',{d,class:'parsha-pair-outline',...segmentAttrs,style:`stroke:url(#${outlineGradientId})`},parent);
+      add('path',{d,class:'parsha-pair-link',...segmentAttrs,style:`stroke:url(#${railGradientId})`},parent);
+    }else{ /* main route stays fixed during parsha-pair animation */
       const outline=add('path',{d,class:'parsha-rail-outline','data-line-segment':role,style:`stroke:url(#${outlineGradientId})`});
       const rail=add('path',{d,class:'parsha-rail','data-line-segment':role,style:`stroke:url(#${railGradientId})`});
       addMissingTitle(outline);
@@ -1371,20 +1413,36 @@ function renderParshaOverlay(){
   };
 
   // Main white line: Bereishis is its first point; Vezos Haberachah is its last.
+  // If the cycle runs out of Shabbat slots, turn the route red only after the
+  // final assigned parsha, continuing the red tail through later month rows.
+  const lastAssignedReading=nonEmpty[nonEmpty.length-1]||null;
+  const firstRouteOrder=firstReading?monthOrder.indexOf(firstReading.slot.monthIndex):-1;
+  const lastAssignedOrder=lastAssignedReading?monthOrder.indexOf(lastAssignedReading.slot.monthIndex):-1;
   for(const row of visibleRows){
     const monthIndex=Number(row.dataset.i);
     const bounds=monthBounds(monthIndex);
     if(!bounds)continue;
-    if(firstReading && monthIndex===firstReading.slot.monthIndex){
-      const startPoint=pointMap.get(firstReading);
-      makeRail(startPoint.x,bounds.endX,bounds.y,false,true,false);
-      continue;
-    }
-    if(!firstReading || (monthIndex!==13 && offsets[monthIndex]<firstReading.slot.absoluteDay))continue;
-    if(monthIndex===13){
-      makeRail(bounds.startX,vezosPoint.x,bounds.y,true,false,false,missingPortionsExplanation);
+    const routeOrder=monthOrder.indexOf(monthIndex);
+    if(!firstReading||routeOrder<firstRouteOrder)continue;
+
+    const firstMonth=monthIndex===firstReading.slot.monthIndex;
+    const routeStart=firstMonth?pointMap.get(firstReading).x:bounds.startX;
+    const routeEnd=monthIndex===13?vezosPoint.x:bounds.endX;
+    const fadeIn=!firstMonth;
+    const fadeOut=monthIndex!==13;
+
+    if(missingPortionsExplanation&&lastAssignedReading){
+      if(routeOrder>lastAssignedOrder){
+        makeRail(routeStart,routeEnd,bounds.y,fadeIn,fadeOut,false,missingPortionsExplanation);
+      }else if(routeOrder===lastAssignedOrder){
+        const lastAssignedPoint=pointMap.get(lastAssignedReading);
+        makeRail(routeStart,lastAssignedPoint.x,bounds.y,fadeIn,false,false);
+        makeRail(lastAssignedPoint.x,routeEnd,bounds.y,false,fadeOut,false,missingPortionsExplanation);
+      }else{
+        makeRail(routeStart,routeEnd,bounds.y,fadeIn,fadeOut,false);
+      }
     }else{
-      makeRail(bounds.startX,bounds.endX,bounds.y,true,true,false);
+      makeRail(routeStart,routeEnd,bounds.y,fadeIn,fadeOut,false);
     }
   }
 
@@ -1396,25 +1454,30 @@ function renderParshaOverlay(){
     const first=nonEmpty.find(r=>r.first===p.first);
     const second=nonEmpty.find(r=>r.first===p.second);
     if(!first||!second)continue;
+    const pairRouteGroup=add('g',{
+      class:'parsha-pair-route',
+      'data-pair-key':p.first
+    },routeLayer);
     const a=pointMap.get(first),b=pointMap.get(second);
     const firstOrder=monthOrder.indexOf(first.slot.monthIndex);
     const secondOrder=monthOrder.indexOf(second.slot.monthIndex);
     if(firstOrder<0||secondOrder<firstOrder)continue;
     if(first.slot.monthIndex===second.slot.monthIndex){
       // Within one month, the blue link runs solidly between the two stops.
-      makeRail(a.x,b.x,a.y,false,false,true);
+      makeRail(a.x,b.x,a.y,false,false,true,'',pairRouteGroup);
       continue;
     }
     const firstBounds=monthBounds(first.slot.monthIndex);
-    if(firstBounds)makeRail(a.x,firstBounds.endX,firstBounds.y,false,true,true);
+    if(firstBounds)makeRail(a.x,firstBounds.endX,firstBounds.y,false,true,true,'',pairRouteGroup);
     for(let order=firstOrder+1;order<secondOrder;order++){
       const bounds=monthBounds(monthOrder[order]);
-      if(bounds)makeRail(bounds.startX,bounds.endX,bounds.y,true,true,true);
+      if(bounds)makeRail(bounds.startX,bounds.endX,bounds.y,true,true,true,'',pairRouteGroup);
     }
     const secondBounds=monthBounds(second.slot.monthIndex);
-    if(secondBounds)makeRail(secondBounds.startX,b.x,secondBounds.y,true,false,true);
+    if(secondBounds)makeRail(secondBounds.startX,b.x,secondBounds.y,true,false,true,'',pairRouteGroup);
   }
 
+  activeLayer=stopLayer;
   for(const r of schedule.readings){
     const pt=pointMap.get(r);
     if(!pt)continue;
@@ -1423,7 +1486,8 @@ function renderParshaOverlay(){
       transform:`translate(${pt.x} ${pt.y})`,
       'data-x':pt.x,'data-y':pt.y,'data-month-index':r.slot.monthIndex,
       'data-pair-key':r.pairKey===undefined?'':r.pairKey,
-      'data-pair-role':r.pairRole||''
+      'data-pair-role':r.pairRole||'',
+      'data-portions':r.empty?'':[r.first,r.second].filter(Number.isInteger).join(',')
     });
     const stopReasons=[];
     if(r.empty){
@@ -1468,7 +1532,14 @@ function renderParshaOverlay(){
   const vezos=add('g',{class:'parsha-stop is-festival',transform:`translate(${vezosPoint.x} ${vezosPoint.y})`,'data-x':vezosPoint.x,'data-y':vezosPoint.y,'data-month-index':13});
   add('circle',{cx:0,cy:0,r:9.2},vezos);
   add('text',{x:0,y:0,class:'parsha-sign'},vezos).textContent='';
-  add('text',{x:0,y:15,class:'parsha-label','text-anchor':'middle','direction':lang==='he'?'rtl':'ltr'},vezos).textContent=parshaName(53);
+  add('text',{x:0,y:15,class:'parsha-label','text-anchor':'middle','direction':lang==='he'?'rtl':'ltr'},vezos).textContent=parshaName(annualParshaCount-1);
+
+  if(pendingParshaAnimation){
+    const transition=pendingParshaAnimation;
+    pendingParshaAnimation=null;
+    animateParshaMarkerTransition(transition,stopLayer,monthOrder,monthBounds);
+    animateParshaPairRouteTransition(transition,routeLayer,stopLayer);
+  }
 
   if(errors.length){
     status.className='smallwarn parsha-warnings invalid';
@@ -1476,31 +1547,407 @@ function renderParshaOverlay(){
     status.style.display='block';
   }else{
     status.className='smallwarn parsha-warnings valid';
-    status.textContent=languageText('Parsha schedule valid. All weekly portions fit the available Shabbat readings and the calendar checkpoints.','סדר הפרשות תקין. כל הפרשות משובצות בשבתות הקריאה ועומדות בנקודות הציון של הלוח.');
+    status.textContent=languageText('Parsha schedule valid. All 54 parshas follow the standard reading pattern and fit the calendar checkpoints.','סדר הפרשות תקין. כל חמישים וארבע הפרשיות תואמות לסדר הקריאה המקובל ועומדות בנקודות הציון של הלוח.');
     status.style.display='block';
+  }
+}
+
+function captureParshaMarkerPositions(){
+  const result=new Map();
+  const overlay=document.getElementById('parshaOverlay');
+  for(const node of overlay.querySelectorAll('.parsha-stop:not(.is-festival)')){
+    const portionIds=(node.getAttribute('data-portions')||'').split(',').filter(Boolean).map(Number);
+    if(!portionIds.length)continue;
+    const info={
+      x:Number(node.getAttribute('data-x')),
+      y:Number(node.getAttribute('data-y')),
+      monthIndex:Number(node.getAttribute('data-month-index')),
+      node:node.cloneNode(true)
+    };
+    for(const portion of portionIds)result.set(portion,info);
+  }
+  return result;
+}
+
+function parseParshaLine(d){
+  const values=(d||'').match(/[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi);
+  return values&&values.length>=4?values.slice(0,4).map(Number):null;
+}
+
+function linePath(values){
+  return `M ${values[0].toFixed(2)} ${values[1].toFixed(2)} L ${values[2].toFixed(2)} ${values[3].toFixed(2)}`;
+}
+
+function pairRouteSegmentsFromGroup(group){
+  const grouped=new Map();
+  for(const path of group.querySelectorAll('path')){
+    const values=parseParshaLine(path.getAttribute('d'));
+    if(!values)continue;
+    // A month-row segment is keyed by its fixed y-coordinate. This prevents
+    // a segment from one Shabbat row ever being morphed diagonally into another.
+    const rowKey=values[1].toFixed(2);
+    if(!grouped.has(rowKey))grouped.set(rowKey,{
+      y:values[1],
+      x1:values[0],x2:values[2],
+      fadeIn:path.getAttribute('data-fade-in')==='true',
+      fadeOut:path.getAttribute('data-fade-out')==='true',
+      paths:[]
+    });
+    grouped.get(rowKey).paths.push({
+      d:path.getAttribute('d'),
+      className:path.getAttribute('class')||'',
+      segment:path.getAttribute('data-line-segment')||'pair',
+      fadeIn:path.getAttribute('data-fade-in')==='true',
+      fadeOut:path.getAttribute('data-fade-out')==='true',
+      node:path
+    });
+  }
+  return [...grouped.values()].sort((a,b)=>a.y-b.y);
+}
+
+function captureParshaPairRoutes(){
+  const result=new Map();
+  const overlay=document.getElementById('parshaOverlay');
+  for(const group of overlay.querySelectorAll('.parsha-pair-route')){
+    const key=Number(group.getAttribute('data-pair-key'));
+    result.set(key,pairRouteSegmentsFromGroup(group));
+  }
+  return result;
+}
+
+function animateParshaLineHorizontal(node,fromD,toD,duration=300,fromOpacity=1,toOpacity=1,removeAtEnd=false,fadeWindow=null){
+  const from=parseParshaLine(fromD);
+  const to=parseParshaLine(toD);
+  if(!from||!to){
+    node.setAttribute('d',toD||fromD||'');
+    node.style.opacity=String(toOpacity);
+    if(removeAtEnd)node.remove();
+    return;
+  }
+  // The y-coordinate is deliberately fixed for the entire animation.
+  const y=to[1];
+  const startX=from[0],startEndX=from[2],endX=to[0],endEndX=to[2];
+  const updateGradient=values=>{
+    const style=node.getAttribute('style')||'';
+    const match=style.match(/url\(#([^)]+)\)/);
+    if(!match)return;
+    const gradient=node.ownerSVGElement?.querySelector(`#${CSS.escape(match[1])}`);
+    if(!gradient)return;
+    gradient.setAttribute('x1',values[0]);
+    gradient.setAttribute('y1',y);
+    gradient.setAttribute('x2',values[2]);
+    gradient.setAttribute('y2',y);
+  };
+  const opacityAt=raw=>{
+    if(!fadeWindow)return fromOpacity+(toOpacity-fromOpacity)*raw;
+    const [fadeStart,fadeEnd]=fadeWindow;
+    if(raw<=fadeStart)return fromOpacity;
+    if(raw>=fadeEnd)return toOpacity;
+    const f=(raw-fadeStart)/Math.max(0.0001,fadeEnd-fadeStart);
+    return fromOpacity+(toOpacity-fromOpacity)*f;
+  };
+  const start=performance.now();
+  const frame=now=>{
+    const raw=Math.min(1,(now-start)/duration);
+    const t=raw*raw*(3-2*raw);
+    const values=[
+      startX+(endX-startX)*t,
+      y,
+      startEndX+(endEndX-startEndX)*t,
+      y
+    ];
+    node.setAttribute('d',linePath(values));
+    updateGradient(values);
+    node.style.opacity=String(opacityAt(raw));
+    if(raw<1)requestAnimationFrame(frame);
+    else{
+      node.setAttribute('d',toD);
+      updateGradient(to);
+      node.style.opacity=String(toOpacity);
+      if(removeAtEnd)node.remove();
+    }
+  };
+  node.setAttribute('d',linePath([startX,y,startEndX,y]));
+  updateGradient([startX,y,startEndX,y]);
+  node.style.opacity=String(fromOpacity);
+  requestAnimationFrame(frame);
+}
+
+function exitPairRouteSegment(segment,exitTowardEnd=false){
+  // When the currently edited pair closes, its own blue link retracts toward
+  // its entry point (x1). When an earlier pair is expanded, later pair routes
+  // are pushed forward with their parsha markers, so disappearing row segments
+  // retract toward their exit point (x2) instead. The row y-coordinate never changes.
+  const anchorX=exitTowardEnd?segment.x2:segment.x1;
+  return linePath([anchorX,segment.y,anchorX,segment.y]);
+}
+
+function expandPairRouteSegment(segment,fromExit=false){
+  // Ordinarily a new section grows from the row's route-entry endpoint.
+  // When an earlier pair is separated, downstream readings are pushed
+  // forward: their new row segments enter from the route's right/exit edge
+  // and reveal toward the left (opposite the ordinary entry-side growth).
+  const x=fromExit?segment.x2:segment.x1;
+  return linePath([x,segment.y,x,segment.y]);
+}
+
+let parshaTransitionGradientIndex=0;
+function makeParshaPairRouteGhost(record,routeLayer,d){
+  const svg=routeLayer.ownerSVGElement;
+  const defs=svg?.querySelector('defs');
+  const ghost=document.createElementNS('http://www.w3.org/2000/svg','path');
+  const isOutline=record.className.includes('parsha-pair-outline');
+  const values=parseParshaLine(d||record.d);
+  ghost.setAttribute('class',record.className+' parsha-transition-ghost');
+  ghost.setAttribute('data-line-segment',record.segment||'pair');
+  ghost.setAttribute('d',d||record.d);
+  ghost.setAttribute('fill','none');
+  ghost.style.strokeWidth=isOutline?'11':'7';
+  ghost.style.strokeLinecap='round';
+  ghost.style.pointerEvents='none';
+  // Recreate the source segment's end-fade gradient. The previous version
+  // used a solid stroke on the ghost, which made the blue route flash into
+  // view at full strength immediately after the click.
+  if(values&&defs){
+    const id=`parsha-transition-gradient-${++parshaTransitionGradientIndex}`;
+    const gradient=document.createElementNS('http://www.w3.org/2000/svg','linearGradient');
+    gradient.setAttribute('id',id);
+    gradient.setAttribute('gradientUnits','userSpaceOnUse');
+    gradient.setAttribute('x1',values[0]);
+    gradient.setAttribute('y1',values[1]);
+    gradient.setAttribute('x2',values[2]);
+    gradient.setAttribute('y2',values[3]);
+    const fadePixels=Math.max(1,(Number(window.__calendarDayWidth)||24)*0.25);
+    const distance=Math.abs(values[2]-values[0]);
+    const fadePct=distance?Math.min(0.45,fadePixels/distance):0.45;
+    // Preserve the same fully faded route-edge endpoints as the live paths.
+    const edgeOpacity=0;
+    const stops=[];
+    if(record.fadeIn)stops.push([0,edgeOpacity],[fadePct,1]);
+    else stops.push([0,1]);
+    const fullEnd=record.fadeOut?1-fadePct:1;
+    if(fullEnd>stops[stops.length-1][0]+0.0001)stops.push([fullEnd,1]);
+    if(record.fadeOut)stops.push([1,edgeOpacity]);
+    else if(stops[stops.length-1][0]<1)stops.push([1,1]);
+    const color=isOutline?'#71899b':'#276b9d';
+    for(const [offset,opacity] of stops){
+      const stop=document.createElementNS('http://www.w3.org/2000/svg','stop');
+      stop.setAttribute('offset',`${(offset*100).toFixed(2)}%`);
+      stop.setAttribute('stop-color',color);
+      stop.setAttribute('stop-opacity',String(opacity));
+      gradient.append(stop);
+    }
+    defs.append(gradient);
+    ghost.style.stroke=`url(#${id})`;
+  }else{
+    ghost.style.stroke=isOutline?'#71899b':'#276b9d';
+  }
+  routeLayer.append(ghost);
+  return ghost;
+}
+
+function animateParshaPairRouteTransition(transition,routeLayer,stopLayer){
+  if(!transition?.oldPairRoutes)return;
+  const duration=300;
+  const newRoutes=new Map();
+  for(const group of routeLayer.querySelectorAll('.parsha-pair-route')){
+    newRoutes.set(Number(group.getAttribute('data-pair-key')),pairRouteSegmentsFromGroup(group));
+  }
+  const allKeys=new Set([...transition.oldPairRoutes.keys(),...newRoutes.keys()]);
+  for(const key of allKeys){
+    const oldSegments=transition.oldPairRoutes.get(key)||[];
+    const newSegments=newRoutes.get(key)||[];
+    const oldByRow=new Map(oldSegments.map(segment=>[segment.y.toFixed(2),segment]));
+    const newByRow=new Map(newSegments.map(segment=>[segment.y.toFixed(2),segment]));
+    const rowKeys=new Set([...oldByRow.keys(),...newByRow.keys()]);
+    for(const rowKey of rowKeys){
+      const oldSegment=oldByRow.get(rowKey);
+      const newSegment=newByRow.get(rowKey);
+      if(oldSegment&&newSegment){
+        // Match only within the same month row. Each outline/blue path
+        // independently interpolates x1/x2 while retaining this row's y.
+        for(const newPath of newSegment.paths){
+          const oldPath=oldSegment.paths.find(path=>path.className.includes('parsha-pair-outline')===newPath.className.includes('parsha-pair-outline'));
+          if(oldPath)animateParshaLineHorizontal(newPath.node||routeLayer.querySelector(`.parsha-pair-route[data-pair-key="${key}"] path.${newPath.className.includes('parsha-pair-outline')?'parsha-pair-outline':'parsha-pair-link'}`),oldPath.d,newPath.d,duration,1,1,false);
+        }
+      }else if(oldSegment){
+        // A route row that disappears shrinks to its own route edge, then fades.
+        for(const record of oldSegment.paths){
+          const ghost=makeParshaPairRouteGhost(record,routeLayer,record.d);
+          // Expanding an earlier pair pushes every later parsha forward.
+          // Let those later blue segments slide toward their row's exit (x2),
+          // rather than retracting backwards toward x1.
+          const pushedForward=transition.wasCombined&&key>transition.pairKey;
+          animateParshaLineHorizontal(ghost,record.d,exitPairRouteSegment(oldSegment,pushedForward),duration,1,0,true,[0.80,1]);
+        }
+      }else if(newSegment){
+        // A newly occupied row normally grows from its route-entry edge.
+        // When an earlier pair is separated, however, this downstream
+        // segment is being pushed forward and must reveal from the right/
+        // exit edge toward the left, matching the departing markers.
+        const pushedForward=transition.wasCombined&&key>transition.pairKey;
+        for(const path of newSegment.paths){
+          const collapsed=expandPairRouteSegment(newSegment,pushedForward);
+          animateParshaLineHorizontal(path.node||routeLayer.querySelector(`.parsha-pair-route[data-pair-key="${key}"] path.${path.className.includes('parsha-pair-outline')?'parsha-pair-outline':'parsha-pair-link'}`),collapsed,path.d,duration,0,1,false,[0,0.32]);
+        }
+      }
+    }
+  }
+}
+
+function animateSvgMarker(node,from,to,duration=300,opacityFrom=1,opacityTo=1,scaleFrom=1,scaleTo=1,delay=0){
+  // Animate the SVG transform attribute directly. Cancelling a Web Animation
+  // restores the original transform for a frame, making outgoing ghosts flash
+  // back at their old Shabbat positions before their cleanup timer runs.
+  const started=performance.now()+delay;
+  const draw=(x,y,scale,opacity)=>{
+    node.setAttribute('transform',`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})`);
+    node.style.opacity=String(opacity);
+  };
+  draw(from.x,from.y,scaleFrom,opacityFrom);
+  const frame=now=>{
+    if(now<started){requestAnimationFrame(frame);return;}
+    const raw=Math.min(1,(now-started)/Math.max(1,duration));
+    const t=raw*raw*(3-2*raw);
+    draw(
+      from.x+(to.x-from.x)*t,
+      from.y+(to.y-from.y)*t,
+      scaleFrom+(scaleTo-scaleFrom)*t,
+      opacityFrom+(opacityTo-opacityFrom)*t
+    );
+    if(raw<1)requestAnimationFrame(frame);
+    else draw(to.x,to.y,scaleTo,opacityTo);
+  };
+  requestAnimationFrame(frame);
+}
+
+function animateParshaMarkerTransition(transition,stopLayer,monthOrder,monthBounds){
+  const duration=300;
+  const pairKey=transition.pairKey;
+  const wasCombined=transition.wasCombined;
+  const oldByPortion=transition.oldByPortion;
+  const newNodes=[...stopLayer.querySelectorAll('.parsha-stop:not(.is-festival)')];
+  const newByPortion=new Map();
+  for(const node of newNodes){
+    const ids=(node.getAttribute('data-portions')||'').split(',').filter(Boolean).map(Number);
+    for(const id of ids)newByPortion.set(id,node);
+  }
+
+  const targetOf=node=>({
+    x:Number(node.getAttribute('data-x')),
+    y:Number(node.getAttribute('data-y')),
+    monthIndex:Number(node.getAttribute('data-month-index'))
+  });
+  const samePoint=(a,b)=>a&&b&&a.monthIndex===b.monthIndex&&Math.abs(a.x-b.x)<0.5&&Math.abs(a.y-b.y)<0.5;
+  const animateMove=(node,sourceInfo,target,sourceNodeForGhost=null)=>{
+    if(!sourceInfo||samePoint(sourceInfo,target))return;
+    const from={x:sourceInfo.x,y:sourceInfo.y,monthIndex:sourceInfo.monthIndex};
+    const oldOrder=monthOrder.indexOf(from.monthIndex);
+    const newOrder=monthOrder.indexOf(target.monthIndex);
+    if(oldOrder<0||newOrder<0||oldOrder===newOrder){
+      animateSvgMarker(node,from,target,duration,1,1);
+      return;
+    }
+
+    const earlier=newOrder<oldOrder;
+    const oldBounds=monthBounds(from.monthIndex);
+    const newBounds=monthBounds(target.monthIndex);
+    if(!oldBounds||!newBounds){
+      animateSvgMarker(node,from,target,duration,1,1);
+      return;
+    }
+    const oldEdge={x:earlier?oldBounds.startX:oldBounds.endX,y:oldBounds.y};
+    const newEdge={x:earlier?newBounds.endX:newBounds.startX,y:newBounds.y};
+    const ghost=(sourceNodeForGhost||sourceInfo.node).cloneNode(true);
+    ghost.classList.add('parsha-transition-ghost');
+    ghost.removeAttribute('role');
+    ghost.removeAttribute('tabindex');
+    ghost.removeAttribute('aria-label');
+    ghost.removeAttribute('title');
+    ghost.setAttribute('transform',`translate(${from.x} ${from.y})`);
+    ghost.setAttribute('data-x',from.x);
+    ghost.setAttribute('data-y',from.y);
+    stopLayer.append(ghost);
+    animateSvgMarker(ghost,from,oldEdge,145,1,0,1,0.9);
+    ghost.addEventListener('animationend',()=>ghost.remove(),{once:true});
+    setTimeout(()=>ghost.remove(),190);
+    animateSvgMarker(node,newEdge,target,165,0,1,0.9,1,130);
+  };
+
+  if(!wasCombined){
+    // Joining: the second parsha marker visibly travels into the first one.
+    const oldSecond=oldByPortion.get(pairKey+1);
+    const combinedNode=newNodes.find(node=>{
+      const ids=(node.getAttribute('data-portions')||'').split(',').map(Number);
+      return ids.includes(pairKey)&&ids.includes(pairKey+1);
+    });
+    if(oldSecond&&combinedNode){
+      const target=targetOf(combinedNode);
+      const from={x:oldSecond.x,y:oldSecond.y,monthIndex:oldSecond.monthIndex};
+      const oldOrder=monthOrder.indexOf(from.monthIndex);
+      const newOrder=monthOrder.indexOf(target.monthIndex);
+      if(oldOrder<0||newOrder<0||oldOrder===newOrder){
+        const ghost=oldSecond.node.cloneNode(true);
+        ghost.classList.add('parsha-transition-ghost');
+        ghost.removeAttribute('role');ghost.removeAttribute('tabindex');
+        ghost.removeAttribute('aria-label');ghost.removeAttribute('title');
+        stopLayer.append(ghost);
+        animateSvgMarker(ghost,from,target,duration,1,0,1,0.2);
+        setTimeout(()=>ghost.remove(),340);
+      }else{
+        const earlier=newOrder<oldOrder;
+        const oldBounds=monthBounds(from.monthIndex);
+        const newBounds=monthBounds(target.monthIndex);
+        if(oldBounds&&newBounds){
+          const oldEdge={x:earlier?oldBounds.startX:oldBounds.endX,y:oldBounds.y};
+          const newEdge={x:earlier?newBounds.endX:newBounds.startX,y:newBounds.y};
+          const outgoing=oldSecond.node.cloneNode(true);
+          outgoing.classList.add('parsha-transition-ghost');
+          outgoing.removeAttribute('role');outgoing.removeAttribute('tabindex');
+          outgoing.removeAttribute('aria-label');outgoing.removeAttribute('title');
+          stopLayer.append(outgoing);
+          animateSvgMarker(outgoing,from,oldEdge,145,1,0,1,0.9);
+          setTimeout(()=>outgoing.remove(),180);
+
+          const incoming=oldSecond.node.cloneNode(true);
+          incoming.classList.add('parsha-transition-ghost');
+          incoming.removeAttribute('role');incoming.removeAttribute('tabindex');
+          incoming.removeAttribute('aria-label');incoming.removeAttribute('title');
+          stopLayer.append(incoming);
+          animateSvgMarker(incoming,newEdge,target,165,0.85,0,0.9,0.2,130);
+          setTimeout(()=>incoming.remove(),320);
+        }
+      }
+    }
+  }
+
+  // Every remaining portion keeps its identity and slides to the Shabbat slot
+  // it occupies in the new schedule. On separation, the newly created second
+  // marker starts at the former combined marker and expands into its own slot.
+  for(const node of newNodes){
+    const ids=(node.getAttribute('data-portions')||'').split(',').filter(Boolean).map(Number);
+    if(!ids.length)continue;
+    const first=ids[0];
+    if(!wasCombined&&first===pairKey&&ids.includes(pairKey+1))continue;
+    if(wasCombined&&first===pairKey)continue;
+    let sourceKey=first;
+    if(wasCombined&&first===pairKey+1)sourceKey=pairKey;
+    const sourceInfo=oldByPortion.get(sourceKey);
+    const target=targetOf(node);
+    if(sourceInfo)animateMove(node,sourceInfo,target);
   }
 }
 
 function toggleParshaPair(pairKey,isCombined,sourceNode){
   if(parshaAnimationLock)return;
-  const second=document.querySelector(`#parshaOverlay .parsha-stop[data-pair-key="${pairKey}"][data-pair-role="second"]`);
-  if(!isCombined&&second&&sourceNode){
-    const firstX=Number(sourceNode.getAttribute('data-x'));
-    const firstY=Number(sourceNode.getAttribute('data-y'));
-    const secondX=Number(second.getAttribute('data-x'));
-    const secondY=Number(second.getAttribute('data-y'));
-    parshaAnimationLock=true;
-    second.style.transform=`translate(${firstX-secondX}px,${firstY-secondY}px) scale(.18)`;
-    second.style.opacity='0';
-    setTimeout(()=>{
-      parshaPairState[pairKey]=true;
-      parshaAnimationLock=false;
-      render();
-    },300);
-  }else{
-    parshaPairState[pairKey]=!isCombined;
-    render();
-  }
+  if(!showParshas)return;
+  const oldByPortion=captureParshaMarkerPositions();
+  const oldPairRoutes=captureParshaPairRoutes();
+  parshaAnimationLock=true;
+  pendingParshaAnimation={pairKey,wasCombined:Boolean(isCombined),oldByPortion,oldPairRoutes};
+  parshaPairState[pairKey]=!isCombined;
+  render();
+  setTimeout(()=>{parshaAnimationLock=false;},340);
 }
 
 function renderLeapToggle(){
@@ -1848,7 +2295,8 @@ function make(){
     row.className='month'+(isHidden?' hidden':'');
     row.id='m'+i;
     row.dataset.i=i;
-    row.innerHTML=`<div class="month-name"><span>${name}</span><span class="mark"></span></div><div class="track"></div>`;
+    const label=i===13?`<span class="month-label">${name}</span><small class="month-subname">${lang==='en'?'(Next year)':'(השנה הבאה)'}</small>`:`<span class="month-label">${name}</span>`;
+    row.innerHTML=`<div class="month-name">${label}<span class="mark"></span></div><div class="track"></div>`;
     box.append(row);
     attachMonthDrag(row,i);
   }
