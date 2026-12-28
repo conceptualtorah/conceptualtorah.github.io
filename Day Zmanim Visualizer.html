@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- version 21 -->
+<!-- version 26 -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interactive Zmanim Visualizer - Version 16</title>
+    <title>Interactive Zmanim Visualizer</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -297,6 +297,10 @@
                     <input type="checkbox" id="showEventsToggle">
                     <span id="txtShowEvents">Show Halachic Events</span>
                 </label>
+                <label style="cursor: pointer; font-weight: bold; color: #333; display: flex; align-items: center; gap: 6px; margin-top: 7px;">
+                    <input type="checkbox" id="minchasYitzchokToggle">
+                    <span id="txtMinchasYitzchok">Minchas Yitzchok Mode</span>
+                </label>
             </div>
         </div>
 
@@ -404,9 +408,13 @@
 
         <!-- Year Slider -->
         <div class="slider-container">
-            <div style="display: flex; justify-content: space-between;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span id="txtJan1">Jan 1</span>
                 <span id="dayLabel" style="color: #007bff;">Day: 1</span>
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.78em; font-weight: normal; white-space: nowrap;">
+                    <input type="checkbox" id="showCalendarDateToggle">
+                    <span id="txtShowCalendarDate">Show dates</span>
+                </label>
                 <span id="txtDec31">Dec 31</span>
             </div>
             <div class="slider-row">
@@ -452,6 +460,8 @@
     // Controls
     const langToggle = document.getElementById('langToggle');
     const showEventsToggle = document.getElementById('showEventsToggle');
+    const minchasYitzchokToggle = document.getElementById('minchasYitzchokToggle');
+    const showCalendarDateToggle = document.getElementById('showCalendarDateToggle');
     const symmetricToggle = document.getElementById('symmetricToggle');
     const latInput = document.getElementById('latInput');
     const lngInput = document.getElementById('lngInput');
@@ -481,6 +491,8 @@
             calcHeader: "Calculated (Shaos Zmaniyos):\n",
             calcBody: "Krias Shema (3h)\nTefilla (4h)\nMincha Gedola (6.5h)\nMincha Ketana (9.5h)\nPlag (10.75h)",
             showEvents: "Show Halachic Events",
+            minchasYitzchok: "Minchas Yitzchok Mode",
+            showCalendarDate: "Show dates",
             dragNote: "Drag the yellow circles to set the beginning and end of the halachic day and night, or drag Chatzos to shift the whole wheel.",
             symmetric: "Symmetric Mode",
             symmetricNote: "(Symmetric Mode makes sunrise and sunset move out and in together)",
@@ -517,6 +529,8 @@
             calcHeader: "מחושב (שעות זמניות):\n",
             calcBody: "קריאת שמע (3 ש')\nתפילה (4 ש')\nמנחה גדולה (6.5 ש')\nמנחה קטנה (9.5 ש')\nפלג (10.75 ש')",
             showEvents: "הצג אירועים הלכתיים",
+            minchasYitzchok: "מצב מנחת יצחק",
+            showCalendarDate: "הצג תאריכים",
             dragNote: "גרור את המעגלים הצהובים כדי לקבוע את תחילת וסוף היום והלילה ההלכתיים, או גרור את חצות כדי להזיז את כל הגלגל.",
             symmetric: "מצב סימטרי",
             symmetricNote: "(במצב סימטרי הנץ והשקיעה נעים יחד החוצה ופנימה.)",
@@ -553,6 +567,48 @@
         return langToggle.checked ? 'he' : 'en';
     }
 
+    const CALENDAR_MONTHS = [
+        { en: 'January', he: 'ינואר', days: 31 },
+        { en: 'February', he: 'פברואר', days: 28 },
+        { en: 'March', he: 'מרץ', days: 31 },
+        { en: 'April', he: 'אפריל', days: 30 },
+        { en: 'May', he: 'מאי', days: 31 },
+        { en: 'June', he: 'יוני', days: 30 },
+        { en: 'July', he: 'יולי', days: 31 },
+        { en: 'August', he: 'אוגוסט', days: 31 },
+        { en: 'September', he: 'ספטמבר', days: 30 },
+        { en: 'October', he: 'אוקטובר', days: 31 },
+        { en: 'November', he: 'נובמבר', days: 30 },
+        { en: 'December', he: 'דצמבר', days: 31 }
+    ];
+
+    function normalizeDayOfYear(dayNumber) {
+        return ((Math.floor(dayNumber) - 1) % 365 + 365) % 365 + 1;
+    }
+
+    function getCalendarDateParts(dayNumber) {
+        let dayOfYear = normalizeDayOfYear(dayNumber);
+        for (const month of CALENDAR_MONTHS) {
+            if (dayOfYear <= month.days) {
+                return { month, day: dayOfYear };
+            }
+            dayOfYear -= month.days;
+        }
+        return { month: CALENDAR_MONTHS[11], day: 31 };
+    }
+
+    function formatCalendarDate(dayNumber) {
+        const { month, day } = getCalendarDateParts(dayNumber);
+        return currentLang() === 'he' ? `${day} ב${month.he}` : `${month.en} ${day}`;
+    }
+
+    function formatAbsoluteDateTime(absoluteMinutes) {
+        const absoluteDayIndex = Math.floor(absoluteMinutes / 1440);
+        const dayNumber = absoluteDayIndex + 1;
+        const minuteOfDay = ((absoluteMinutes % 1440) + 1440) % 1440;
+        return `${formatCalendarDate(dayNumber)}, ${formatTime(minuteOfDay)}`;
+    }
+
     function updateLanguage() {
         const lang = currentLang();
         const isHe = lang === 'he';
@@ -585,6 +641,8 @@
         document.getElementById('txtCalcHeader').innerText = t.calcHeader;
         document.getElementById('txtCalcBody').innerText = t.calcBody;
         document.getElementById('txtShowEvents').innerText = t.showEvents;
+        document.getElementById('txtMinchasYitzchok').innerText = t.minchasYitzchok;
+        document.getElementById('txtShowCalendarDate').innerText = t.showCalendarDate;
         document.getElementById('txtDragNote').innerText = t.dragNote;
         document.getElementById('txtSymmetric').innerText = t.symmetric;
         document.getElementById('txtSymmetricNote').innerText = t.symmetricNote;
@@ -645,6 +703,7 @@
         sunrise: 360, // minutes (0 - 1440)
         sunset: 1080,
         chatzos: 720,
+        dayLengthMinutes: 720,
         dragging: null,
         dragOffset: 0
     };
@@ -657,7 +716,9 @@
     // Helper to calculate current day length in minutes from state
     function updateLockedDayLengthFromState() {
         if (!enableWDayLen.checked) {
-            lockedDayLengthMinutes = getForwardDayLength(state.sunrise, state.sunset);
+            lockedDayLengthMinutes = Number.isFinite(state.dayLengthMinutes)
+                ? state.dayLengthMinutes
+                : getForwardDayLength(state.sunrise, state.sunset);
         }
     }
 
@@ -691,8 +752,17 @@
         return (hourAngleRad * 2) * (720 / Math.PI);
     }
 
-    function getSolarOrbitTimes(dayOfYear, lat, lng, dst) {
+    function getSolarOrbitTimesForDayLength(dayOfYear, lat, lng, dayLengthMinutes) {
         const waves = getWaveValues(dayOfYear);
+        const lngTimeZoneStandard = Math.round(lng / 15) * 15;
+        const lngCorrectionMins = (lngTimeZoneStandard - lng) * 4;
+        const chatzos = normMin(720 + lngCorrectionMins + waves.net);
+        const sunrise = normMin(chatzos - (dayLengthMinutes / 2));
+        const sunset = normMin(chatzos + (dayLengthMinutes / 2));
+        return { sunrise, sunset, chatzos, dayLengthMinutes, waves };
+    }
+
+    function getSolarOrbitTimes(dayOfYear, lat, lng, dst) {
         const rawDayLen = getRawDayLengthMinutes(dayOfYear, lat);
 
         let dayLengthMinutes;
@@ -706,15 +776,99 @@
             dayLengthMinutes = lockedDayLengthMinutes;
         }
 
-        const lngTimeZoneStandard = Math.round(lng / 15) * 15;
-        const lngCorrectionMins = (lngTimeZoneStandard - lng) * 4; 
-        
-        let chatzos = normMin(720 + lngCorrectionMins + waves.net);
+        return {
+            ...getSolarOrbitTimesForDayLength(dayOfYear, lat, lng, dayLengthMinutes),
+            rawDayLen
+        };
+    }
 
-        let sunrise = normMin(chatzos - (dayLengthMinutes / 2));
-        let sunset = normMin(chatzos + (dayLengthMinutes / 2));
+    function isFullDayLength(dayLengthMinutes) {
+        return dayLengthMinutes >= 1439.999;
+    }
 
-        return { sunrise, sunset, chatzos, dayLengthMinutes, rawDayLen, waves };
+    function getMinchasYitzchokInterval(currentDay, lat, lng, dst) {
+        // The first full-day date supplies the last sunrise; the first date
+        // after the continuous-day stretch supplies the next sunset.
+        let firstFullDay = currentDay;
+        let backwardSteps = 0;
+        while (backwardSteps < 365 && isFullDayLength(
+            getRawDayLengthMinutes(normalizeDayOfYear(firstFullDay - 1), lat)
+        )) {
+            firstFullDay--;
+            backwardSteps++;
+        }
+
+        let firstNonFullDayAfter = currentDay + 1;
+        let forwardSteps = 0;
+        while (forwardSteps < 365 && isFullDayLength(
+            getRawDayLengthMinutes(normalizeDayOfYear(firstNonFullDayAfter), lat)
+        )) {
+            firstNonFullDayAfter++;
+            forwardSteps++;
+        }
+
+        if (backwardSteps >= 365 || forwardSteps >= 365) return null;
+
+        const startDayOfYear = normalizeDayOfYear(firstFullDay);
+        const endDayOfYear = normalizeDayOfYear(firstNonFullDayAfter);
+        const startDayLength = getRawDayLengthMinutes(startDayOfYear, lat);
+        const endDayLength = getRawDayLengthMinutes(endDayOfYear, lat);
+        const startOrbit = getSolarOrbitTimesForDayLength(startDayOfYear, lat, lng, startDayLength);
+        const endOrbit = getSolarOrbitTimesForDayLength(endDayOfYear, lat, lng, endDayLength);
+
+        const startAbsoluteMinutes = (firstFullDay - 1) * 1440 + startOrbit.sunrise;
+        const endAbsoluteMinutes = (firstNonFullDayAfter - 1) * 1440 + endOrbit.sunset;
+        const durationMinutes = endAbsoluteMinutes - startAbsoluteMinutes;
+
+        if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return null;
+        return { startAbsoluteMinutes, endAbsoluteMinutes, durationMinutes };
+    }
+
+    function isFullNightLength(dayLengthMinutes) {
+        return dayLengthMinutes <= 0.001;
+    }
+
+    function getMinchasYitzchokNightInterval(currentDay, lat, lng, dst) {
+        // The night counterpart runs from the last sunset before continuous
+        // darkness to the first sunrise after it.
+        let firstFullNight = currentDay;
+        let backwardSteps = 0;
+        while (backwardSteps < 365 && isFullNightLength(
+            getRawDayLengthMinutes(normalizeDayOfYear(firstFullNight - 1), lat)
+        )) {
+            firstFullNight--;
+            backwardSteps++;
+        }
+
+        let firstNonFullNightAfter = currentDay + 1;
+        let forwardSteps = 0;
+        while (forwardSteps < 365 && isFullNightLength(
+            getRawDayLengthMinutes(normalizeDayOfYear(firstNonFullNightAfter), lat)
+        )) {
+            firstNonFullNightAfter++;
+            forwardSteps++;
+        }
+
+        if (backwardSteps >= 365 || forwardSteps >= 365) return null;
+
+        const lastSunsetDay = firstFullNight - 1;
+        const startDayOfYear = normalizeDayOfYear(lastSunsetDay);
+        const endDayOfYear = normalizeDayOfYear(firstNonFullNightAfter);
+        const startDayLength = getRawDayLengthMinutes(startDayOfYear, lat);
+        const endDayLength = getRawDayLengthMinutes(endDayOfYear, lat);
+        const startOrbit = getSolarOrbitTimesForDayLength(startDayOfYear, lat, lng, startDayLength);
+        const endOrbit = getSolarOrbitTimesForDayLength(endDayOfYear, lat, lng, endDayLength);
+
+        const startAbsoluteMinutes = (lastSunsetDay - 1) * 1440 + startOrbit.sunset;
+        const endAbsoluteMinutes = (firstNonFullNightAfter - 1) * 1440 + endOrbit.sunrise;
+        const durationMinutes = endAbsoluteMinutes - startAbsoluteMinutes;
+
+        if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return null;
+        return { startAbsoluteMinutes, endAbsoluteMinutes, durationMinutes };
+    }
+
+    function minuteOfDayFromAbsolute(absoluteMinutes) {
+        return ((absoluteMinutes % 1440) + 1440) % 1440;
     }
 
     function timeToAngle(minutes) {
@@ -740,9 +894,13 @@
 
     function getPointCoords(minutes, r = Z_RADIUS) {
         const theta = timeToAngle(minutes);
+        return getPointCoordsAtAngle(theta, r);
+    }
+
+    function getPointCoordsAtAngle(angle, r = Z_RADIUS) {
         return {
-            x: CX + r * Math.cos(theta),
-            y: CY + r * Math.sin(theta)
+            x: CX + r * Math.cos(angle),
+            y: CY + r * Math.sin(angle)
         };
     }
 
@@ -802,18 +960,35 @@
     function drawZmanim() {
         const s = normMin(state.sunrise);
         const e = normMin(state.sunset);
-        const dayLength = getForwardDayLength(s, e);
-        const nightLength = 1440 - dayLength;
-        
+        const dayLength = Number.isFinite(state.dayLengthMinutes)
+            ? Math.max(0, Math.min(1440, state.dayLengthMinutes))
+            : getForwardDayLength(s, e);
+        const nightLength = Math.max(0, 1440 - dayLength);
+        const isPolarDay = isFullDayLength(dayLength);
+        const isPolarNight = isFullNightLength(dayLength);
+        const selectedDay = parseInt(yearSlider.value);
+
+        const minchasDayInterval = minchasYitzchokToggle.checked && isPolarDay
+            ? getMinchasYitzchokInterval(selectedDay, parseFloat(latInput.value), parseFloat(lngInput.value), dstToggle.checked)
+            : null;
+        const minchasNightInterval = minchasYitzchokToggle.checked && isPolarNight
+            ? getMinchasYitzchokNightInterval(selectedDay, parseFloat(latInput.value), parseFloat(lngInput.value), dstToggle.checked)
+            : null;
+        const minchasDayModeActive = !!minchasDayInterval;
+        const minchasNightModeActive = !!minchasNightInterval;
+        const minchasModeActive = minchasDayModeActive || minchasNightModeActive;
+        const minchasInterval = minchasDayModeActive ? minchasDayInterval : minchasNightInterval;
+
         const shaZmanitDay = dayLength / 12;
         const shaZmanitNight = nightLength / 12;
-
         const showEvents = showEventsToggle.checked;
+        const dayStartAbsoluteMinutes = (selectedDay - 1) * 1440;
+        const nightStartAbsoluteMinutes = dayStartAbsoluteMinutes + e;
+        const chatzosHalaylaAbsoluteMinutes = nightStartAbsoluteMinutes + nightLength / 2;
 
-        // Draw Day and Night sectors without overlap:
-        // If dayLength === 0, fill full circle with night; if dayLength === 1440, fill full circle with day.
+        // A full polar day or night fills the entire wheel without a spurious
+        // zero-length sector caused by coincident sunrise/sunset clock times.
         if (dayLength > 0 && dayLength < 1440) {
-            // 1. Day Sector clockwise from sunrise to sunset
             ctx.beginPath();
             ctx.moveTo(CX, CY);
             ctx.arc(CX, CY, Z_RADIUS, timeToAngle(s), timeToAngle(e), false);
@@ -821,26 +996,21 @@
             ctx.fillStyle = "rgba(255, 200, 100, 0.25)";
             ctx.fill();
 
-            // 2. Night Sector clockwise from sunset to sunrise (complement arc)
             ctx.beginPath();
             ctx.moveTo(CX, CY);
             ctx.arc(CX, CY, Z_RADIUS, timeToAngle(e), timeToAngle(s), false);
             ctx.closePath();
             ctx.fillStyle = "rgba(40, 50, 90, 0.2)";
             ctx.fill();
-        } else if (dayLength >= 1440) {
-            ctx.beginPath();
-            ctx.arc(CX, CY, Z_RADIUS, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(255, 200, 100, 0.25)";
-            ctx.fill();
         } else {
             ctx.beginPath();
             ctx.arc(CX, CY, Z_RADIUS, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(40, 50, 90, 0.2)";
+            ctx.fillStyle = isPolarDay
+                ? "rgba(255, 200, 100, 0.25)"
+                : "rgba(40, 50, 90, 0.2)";
             ctx.fill();
         }
 
-        // 3. Demarcation Lines & Zmaniyah Hour Labels (1d-12d, 1n-12n)
         ctx.strokeStyle = "rgba(0,0,0,0.25)";
         ctx.lineWidth = 1;
         ctx.font = "10px Arial";
@@ -849,39 +1019,67 @@
         ctx.textBaseline = "middle";
 
         const hourLabelRadius = Z_RADIUS - 48;
+        // In either polar Minchas Yitzchok case, one complete 12-hour
+        // interval occupies exactly 360 degrees, beginning at the bottom.
+        const minchasAngleForFraction = fraction => Math.PI / 2 + fraction * Math.PI * 2;
+        const zmanAngle = (fraction, ordinaryTime) => minchasModeActive
+            ? minchasAngleForFraction(fraction)
+            : timeToAngle(ordinaryTime);
 
-        for (let i = 1; i < 13; i++) {
-            let t = normMin(s + (i * shaZmanitDay));
-            let angle = timeToAngle(t);
-            let coords = getPointCoords(t, Z_RADIUS);
+        // Draw daytime divisions unless the current interval is continuous night.
+        if (!minchasNightModeActive) {
+            for (let i = 1; i < 13; i++) {
+                const t = minchasDayModeActive
+                    ? minuteOfDayFromAbsolute(minchasDayInterval.startAbsoluteMinutes + (minchasDayInterval.durationMinutes * i / 12))
+                    : normMin(s + (i * shaZmanitDay));
+                const angle = zmanAngle(i / 12, t);
+                const coords = getPointCoordsAtAngle(angle, Z_RADIUS);
 
-            ctx.beginPath();
-            ctx.moveTo(CX, CY);
-            ctx.lineTo(coords.x, coords.y);
-            ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(CX, CY);
+                ctx.lineTo(coords.x, coords.y);
+                ctx.stroke();
 
-            let lx = CX + hourLabelRadius * Math.cos(angle);
-            let ly = CY + hourLabelRadius * Math.sin(angle);
-            ctx.fillText(`${i}d`, lx, ly);
+                const lx = CX + hourLabelRadius * Math.cos(angle);
+                const ly = CY + hourLabelRadius * Math.sin(angle);
+                ctx.fillText(`${i}d`, lx, ly);
+            }
         }
 
-        for (let i = 1; i < 13; i++) {
-            let t = normMin(e + (i * shaZmanitNight));
-            let angle = timeToAngle(t);
-            let coords = getPointCoords(t, Z_RADIUS);
+        // Draw the night divisions. In polar-night Minchas mode these are
+        // fixed 30-degree sectors, just as the daytime sectors are in polar day.
+        if (minchasNightModeActive) {
+            for (let i = 1; i < 13; i++) {
+                const angle = minchasAngleForFraction(i / 12);
+                const coords = getPointCoordsAtAngle(angle, Z_RADIUS);
 
-            ctx.beginPath();
-            ctx.moveTo(CX, CY);
-            ctx.lineTo(coords.x, coords.y);
-            ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(CX, CY);
+                ctx.lineTo(coords.x, coords.y);
+                ctx.stroke();
 
-            let lx = CX + hourLabelRadius * Math.cos(angle);
-            let ly = CY + hourLabelRadius * Math.sin(angle);
-            ctx.fillText(`${i}n`, lx, ly);
+                const lx = CX + hourLabelRadius * Math.cos(angle);
+                const ly = CY + hourLabelRadius * Math.sin(angle);
+                ctx.fillText(`${i}n`, lx, ly);
+            }
+        } else if (nightLength > 0.001) {
+            for (let i = 1; i < 13; i++) {
+                const t = normMin(e + (i * shaZmanitNight));
+                const angle = timeToAngle(t);
+                const coords = getPointCoords(t, Z_RADIUS);
+
+                ctx.beginPath();
+                ctx.moveTo(CX, CY);
+                ctx.lineTo(coords.x, coords.y);
+                ctx.stroke();
+
+                const lx = CX + hourLabelRadius * Math.cos(angle);
+                const ly = CY + hourLabelRadius * Math.sin(angle);
+                ctx.fillText(`${i}n`, lx, ly);
+            }
         }
 
-        // Dashed lines for fractional-hour zmanim (only drawn when showEvents is enabled)
-        if (showEvents) {
+        if (showEvents && !minchasNightModeActive) {
             const fractionalDayHours = [6.5, 9.5, 10.75];
             ctx.save();
             ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
@@ -889,8 +1087,11 @@
             ctx.setLineDash([5, 4]);
 
             fractionalDayHours.forEach(h => {
-                let t = normMin(s + (h * shaZmanitDay));
-                let coords = getPointCoords(t, Z_RADIUS);
+                const t = minchasDayModeActive
+                    ? minuteOfDayFromAbsolute(minchasDayInterval.startAbsoluteMinutes + (minchasDayInterval.durationMinutes * h / 12))
+                    : normMin(s + (h * shaZmanitDay));
+                const angle = zmanAngle(h / 12, t);
+                const coords = getPointCoordsAtAngle(angle, Z_RADIUS);
                 ctx.beginPath();
                 ctx.moveTo(CX, CY);
                 ctx.lineTo(coords.x, coords.y);
@@ -900,28 +1101,62 @@
             ctx.restore();
         }
 
-        // 4. Points Definition
         const tDict = translations[currentLang()];
-        const currentChatzos = normMin(s + (6 * shaZmanitDay));
+        const getMinchasPoint = fraction => minchasModeActive
+            ? minchasInterval.startAbsoluteMinutes + (minchasInterval.durationMinutes * fraction)
+            : null;
+        const pointTime = (fraction, ordinaryTime) => minchasModeActive
+            ? minuteOfDayFromAbsolute(getMinchasPoint(fraction))
+            : ordinaryTime;
+        const currentChatzos = pointTime(6 / 12, normMin(s + (6 * shaZmanitDay)));
         const currentChatzosHalayla = normMin(e + (6 * shaZmanitNight));
 
-        const ZMAN_POINTS = [
-            { label: tDict.sunrise, t: s, type: 'editable', id: 'sunrise', alwaysShow: true },
-            { label: tDict.kriasShema, t: normMin(s + (3 * shaZmanitDay)), type: 'static', event: true },
-            { label: tDict.tefilla, t: normMin(s + (4 * shaZmanitDay)), type: 'static', event: true },
-            { label: tDict.chatzos, t: currentChatzos, type: 'editable', id: 'noon', alwaysShow: true },
-            { label: tDict.minchaGedola, t: normMin(s + (6.5 * shaZmanitDay)), type: 'static', event: true },
-            { label: tDict.minchaKetana, t: normMin(s + (9.5 * shaZmanitDay)), type: 'static', event: true },
-            { label: tDict.plag, t: normMin(s + (10.75 * shaZmanitDay)), type: 'static', event: true },
-            { label: tDict.sunset, t: e, type: 'editable', id: 'sunset', alwaysShow: true },
-            { label: tDict.chatzosHalayla, t: currentChatzosHalayla, type: 'editable', id: 'midnight', alwaysShow: true }
-        ];
+        let zmanPoints;
+        if (minchasNightModeActive) {
+            zmanPoints = [
+                { label: tDict.sunset, t: pointTime(0, e), fraction: 0, absoluteTime: getMinchasPoint(0), type: 'editable', id: 'sunset', alwaysShow: true },
+                { label: tDict.chatzosHalayla, t: pointTime(0.5, currentChatzosHalayla), fraction: 0.5, absoluteTime: getMinchasPoint(0.5), type: 'editable', id: 'midnight', alwaysShow: true },
+                { label: tDict.sunrise, t: pointTime(1, s), fraction: 1, absoluteTime: getMinchasPoint(1), type: 'editable', id: 'sunrise', alwaysShow: true }
+            ];
+        } else {
+            zmanPoints = [
+                {
+                    label: tDict.sunrise,
+                    t: minchasDayModeActive ? pointTime(0, s) : s,
+                    fraction: 0,
+                    absoluteTime: minchasDayModeActive ? getMinchasPoint(0) : null,
+                    type: 'editable', id: 'sunrise', alwaysShow: true
+                },
+                { label: tDict.kriasShema, t: pointTime(3 / 12, normMin(s + (3 * shaZmanitDay))), fraction: 3 / 12, absoluteTime: minchasDayModeActive ? getMinchasPoint(3 / 12) : null, type: 'static', event: true },
+                { label: tDict.tefilla, t: pointTime(4 / 12, normMin(s + (4 * shaZmanitDay))), fraction: 4 / 12, absoluteTime: minchasDayModeActive ? getMinchasPoint(4 / 12) : null, type: 'static', event: true },
+                { label: tDict.chatzos, t: currentChatzos, fraction: 6 / 12, absoluteTime: minchasDayModeActive ? getMinchasPoint(6 / 12) : null, type: 'editable', id: 'noon', alwaysShow: true },
+                { label: tDict.minchaGedola, t: pointTime(6.5 / 12, normMin(s + (6.5 * shaZmanitDay))), fraction: 6.5 / 12, absoluteTime: minchasDayModeActive ? getMinchasPoint(6.5 / 12) : null, type: 'static', event: true },
+                { label: tDict.minchaKetana, t: pointTime(9.5 / 12, normMin(s + (9.5 * shaZmanitDay))), fraction: 9.5 / 12, absoluteTime: minchasDayModeActive ? getMinchasPoint(9.5 / 12) : null, type: 'static', event: true },
+                { label: tDict.plag, t: pointTime(10.75 / 12, normMin(s + (10.75 * shaZmanitDay))), fraction: 10.75 / 12, absoluteTime: minchasDayModeActive ? getMinchasPoint(10.75 / 12) : null, type: 'static', event: true },
+                {
+                    label: tDict.sunset,
+                    t: minchasDayModeActive ? pointTime(1, e) : e,
+                    fraction: 1,
+                    absoluteTime: minchasDayModeActive ? getMinchasPoint(1) : null,
+                    type: 'editable', id: 'sunset', alwaysShow: true
+                },
+                ...(!isPolarDay ? [{
+                    label: tDict.chatzosHalayla,
+                    t: currentChatzosHalayla,
+                    absoluteTime: null,
+                    type: 'editable', id: 'midnight', alwaysShow: true
+                }] : [])
+            ];
+        }
 
-        ZMAN_POINTS.forEach(pt => {
-            if (pt.event && !showEvents) return; // Hide halachic events if toggle off
+        zmanPoints.forEach(pt => {
+            if (pt.event && !showEvents) return;
 
-            let timeVal = normMin(pt.t);
-            const pos = getPointCoords(timeVal);
+            const timeVal = normMin(pt.t);
+            const pointAngle = minchasModeActive && Number.isFinite(pt.fraction)
+                ? minchasAngleForFraction(pt.fraction)
+                : timeToAngle(timeVal);
+            const pos = getPointCoordsAtAngle(pointAngle);
 
             if (pt.type === 'editable') {
                 ctx.beginPath();
@@ -935,12 +1170,22 @@
             ctx.fillStyle = pt.type === 'editable' ? "#d97706" : "#dc2626";
             ctx.fill();
 
-            const labelOffset = (pt.label === tDict.minchaGedola) ? -28 : 26;
-            drawLabel(pos.x, pos.y, pt.label, timeVal, timeToAngle(timeVal), labelOffset);
+            let labelOffset = (pt.label === tDict.minchaGedola) ? -28 : 26;
+            if ((isPolarDay || isPolarNight) && pt.id === 'sunrise') labelOffset = -76;
+            if ((isPolarDay || isPolarNight) && pt.id === 'sunset') labelOffset = 76;
+            // In polar Minchas Yitzchok mode, sunrise and sunset share the bottom
+            // point of the wheel. Move the sunset label inward so it clears 12AM.
+            if (minchasModeActive && (isPolarDay || isPolarNight) && pt.id === 'sunset') labelOffset = 35;
+            drawLabel(
+                pos.x, pos.y, pt.label, timeVal, pointAngle, labelOffset,
+                pt.absoluteTime !== null && pt.absoluteTime !== undefined
+                    ? formatAbsoluteDateTime(pt.absoluteTime)
+                    : null
+            );
         });
     }
 
-    function drawLabel(x, y, text, timeVal, angle, offset = 26) {
+    function drawLabel(x, y, text, timeVal, angle, offset = 26, dateTimeText = null) {
         const lx = x + Math.cos(angle) * offset;
         const ly = y + Math.sin(angle) * offset;
 
@@ -949,11 +1194,11 @@
         ctx.textAlign = "center";
         ctx.fillText(text, lx, ly - 6);
 
-        const timeStr = formatTime(timeVal);
-        ctx.font = "10px Monospace";
+        const timeStr = dateTimeText || formatTime(timeVal);
+        ctx.font = dateTimeText ? "9px Monospace" : "10px Monospace";
         const metrics = ctx.measureText(timeStr);
         const w = metrics.width + 8;
-        const h = 15;
+        const h = dateTimeText ? 17 : 15;
         
         ctx.fillStyle = "#fff";
         ctx.strokeStyle = "#444";
@@ -962,7 +1207,7 @@
         ctx.strokeRect(lx - w/2, ly, w, h);
 
         ctx.fillStyle = "#000";
-        ctx.fillText(timeStr, lx, ly + 8);
+        ctx.fillText(timeStr, lx, ly + (dateTimeText ? 8.5 : 8));
     }
 
     // --- Wave Canvas Rendering ---
@@ -1132,13 +1377,16 @@
 
     function syncAll() {
         const day = parseInt(yearSlider.value);
-        dayLabel.innerText = translations[currentLang()].dayLabel + day;
+        dayLabel.innerText = showCalendarDateToggle.checked
+            ? formatCalendarDate(day)
+            : translations[currentLang()].dayLabel + day;
 
         const orbit = getSolarOrbitTimes(day, parseFloat(latInput.value), parseFloat(lngInput.value), dstToggle.checked);
         
         state.sunrise = normMin(orbit.sunrise);
         state.sunset = normMin(orbit.sunset);
         state.chatzos = normMin(orbit.chatzos);
+        state.dayLengthMinutes = orbit.dayLengthMinutes;
 
         dstWaveContainer.style.display = dstToggle.checked ? "block" : "none";
 
@@ -1182,8 +1430,10 @@
         const m = getMousePos(e);
         const s = normMin(state.sunrise);
         const eTime = normMin(state.sunset);
-        const dayLength = getForwardDayLength(s, eTime);
-        const nightLength = 1440 - dayLength;
+        const dayLength = Number.isFinite(state.dayLengthMinutes)
+            ? state.dayLengthMinutes
+            : getForwardDayLength(s, eTime);
+        const nightLength = Math.max(0, 1440 - dayLength);
         const currentChatzos = normMin(s + (6 * (dayLength / 12)));
         const currentChatzosHalayla = normMin(eTime + (6 * (nightLength / 12)));
 
@@ -1214,8 +1464,10 @@
 
         const s = normMin(state.sunrise);
         const eTime = normMin(state.sunset);
-        const dayLength = getForwardDayLength(s, eTime);
-        const nightLength = 1440 - dayLength;
+        const dayLength = Number.isFinite(state.dayLengthMinutes)
+            ? state.dayLengthMinutes
+            : getForwardDayLength(s, eTime);
+        const nightLength = Math.max(0, 1440 - dayLength);
 
         if (state.dragging === 'noon' || state.dragging === 'midnight') {
             const currentChatzos = normMin(s + (dayLength / 2));
@@ -1240,6 +1492,11 @@
                 state.sunrise = normMin(s - delta);
             }
             state.chatzos = computeChatzos(state.sunrise, state.sunset);
+        }
+
+        // Endpoint dragging changes the day length; shifting Chatzos keeps it unchanged.
+        if (state.dragging === 'sunrise' || state.dragging === 'sunset') {
+            state.dayLengthMinutes = getForwardDayLength(state.sunrise, state.sunset);
         }
 
         // Lock newly dragged day length when Length of Day wave is unchecked
@@ -1312,6 +1569,8 @@
     // Event Listeners
     yearSlider.addEventListener('input', syncAll);
     showEventsToggle.addEventListener('change', drawClock);
+    minchasYitzchokToggle.addEventListener('change', drawClock);
+    showCalendarDateToggle.addEventListener('change', syncAll);
     latInput.addEventListener('input', () => { lockedDayLengthMinutes = null; syncAll(); });
     lngInput.addEventListener('input', syncAll);
     dstToggle.addEventListener('change', syncAll);
